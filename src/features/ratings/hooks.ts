@@ -60,7 +60,6 @@ export const useTipDriver = (shipmentId: string) => {
             });
 
             return ratingsApi.verifyTip(shipmentId, {
-                amount,
                 razorpay_order_id: checkoutResult.razorpay_order_id,
                 razorpay_payment_id: checkoutResult.razorpay_payment_id,
                 razorpay_signature: checkoutResult.razorpay_signature,
