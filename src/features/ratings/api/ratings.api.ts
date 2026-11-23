@@ -20,7 +20,6 @@ export const createTipOrder = async (shipmentId: string, amount: number): Promis
 };
 
 export interface VerifyTipPayload {
-    amount: number;
     razorpay_order_id: string;
     razorpay_payment_id: string;
     razorpay_signature: string;
