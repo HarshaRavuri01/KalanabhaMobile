@@ -7,9 +7,9 @@
   "client": [
     {
       "client_info": {
-        "mobilesdk_app_id": "1:1083046819644:android:9b4a0c9cefe46725bf9039",
+        "mobilesdk_app_id": "1:1083046819644:android:2b716b8eb2d66a39bf9039",
         "android_client_info": {
-          "package_name": "com.kalanabha"
+          "package_name": "com.kalanabhaMobile"
         }
       },
       "oauth_client": [],

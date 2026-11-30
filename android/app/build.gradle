@@ -82,9 +82,9 @@ android {
     compileSdk rootProject.ext.compileSdkVersion
     
 
-    namespace "com.kalanabha"
+    namespace "com.kalanabhaMobile"
     defaultConfig {
-        applicationId "com.kalanabha"
+        applicationId "com.kalanabhaMobile"
         minSdkVersion rootProject.ext.minSdkVersion
         targetSdkVersion rootProject.ext.targetSdkVersion
         versionCode 1
