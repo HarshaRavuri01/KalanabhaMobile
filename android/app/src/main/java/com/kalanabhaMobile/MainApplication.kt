@@ -1,4 +1,4 @@
-package com.kalanabha
+package com.kalanabhaMobile
 
 import android.app.Application
 import com.facebook.react.PackageList

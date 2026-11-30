@@ -1,4 +1,4 @@
-package com.kalanabha
+package com.kalanabhaMobile
 
 import android.os.Bundle
 import android.view.WindowManager
