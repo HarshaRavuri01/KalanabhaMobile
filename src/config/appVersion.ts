@@ -8,4 +8,4 @@
 // version" shown in Settings is package.json's semver string, a
 // different, cosmetic-only number) — adding one (react-native-device-info)
 // is a real native dependency this fix doesn't need just for one integer.
-export const ANDROID_VERSION_CODE = 11;
+export const ANDROID_VERSION_CODE = 12;
