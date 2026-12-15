@@ -1,22 +1,15 @@
 import { useEffect, useState } from 'react';
-import { storage } from '@services/storage';
-
-
-const TOKEN_KEY = 'access_token';
+import { getToken, onTokenChanged } from '@services/storage';
 
 export const useAuthState = () => {
-    const [token, setToken] = useState<string | null>(() =>
-        storage.getString(TOKEN_KEY) ?? null
-    );
+    const [token, setToken] = useState<string | null>(() => getToken());
 
     useEffect(() => {
-        const listener = storage.addOnValueChangedListener((key) => {
-            if (key === TOKEN_KEY) {
-                setToken(storage.getString(TOKEN_KEY) ?? null);
-            }
+        const unsubscribe = onTokenChanged(() => {
+            setToken(getToken());
         });
 
-        return () => listener.remove();
+        return unsubscribe;
     }, []);
 
     return {

@@ -27,6 +27,7 @@ import {
 } from '@features/notifications/deepLink';
 import { ThemeProvider, useAppTheme } from '@theme/ThemeContext';
 import Splash from '@screens/AuthScreens/Splash';
+import ForceUpdate from '@screens/AuthScreens/ForceUpdate';
 import LanguageSelect from '@screens/AuthScreens/LanguageSelect';
 import OnBoarding from '@screens/AuthScreens/onBoarding';
 import Login from '@screens/AuthScreens/Login';
@@ -149,6 +150,7 @@ const App = () => {
                 {!showAppFlow ? (
                   <>
                     <Stack.Screen name="Splash" component={Splash} />
+                    <Stack.Screen name="ForceUpdate" component={ForceUpdate} options={{ gestureEnabled: false }} />
                     <Stack.Screen
                       name="LanguageSelect"
                       component={LanguageSelect}
