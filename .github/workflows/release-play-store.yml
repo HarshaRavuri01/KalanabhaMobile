@@ -69,14 +69,10 @@ jobs:
       - name: Build signed AAB (auto-bumps version)
         run: ./scripts/build-aab.sh
 
-      - name: Commit version bump
-        run: |
-          git config user.name "kalanabha-release-bot"
-          git config user.email "actions@users.noreply.github.com"
-          git add android/app/build.gradle src/config/appVersion.ts
-          git diff --cached --quiet || git commit -m "chore: bump release version [skip ci]"
-          git push
-
+      # Upload before committing the version bump — shipping the release
+      # is the whole point of this workflow, and must never be skipped
+      # just because a trivial git push lost a race with someone pushing
+      # to main at the same time.
       - name: Upload to Play Store
         uses: r0adkll/upload-google-play@v1
         with:
@@ -85,6 +81,21 @@ jobs:
           releaseFiles: android/app/build/outputs/bundle/release/app-release.aab
           track: ${{ inputs.track }}
           status: ${{ inputs.release_status }}
+
+      # Best-effort: rebases onto whatever's newly on main and retries
+      # once before giving up. A failure here never fails the job — the
+      # release above already shipped, which is what actually matters;
+      # worst case the committed versionCode just needs a manual bump
+      # next time to catch up, same as if this step didn't exist at all.
+      - name: Commit version bump
+        continue-on-error: true
+        run: |
+          git config user.name "kalanabha-release-bot"
+          git config user.email "actions@users.noreply.github.com"
+          git add android/app/build.gradle src/config/appVersion.ts
+          git diff --cached --quiet && exit 0
+          git commit -m "chore: bump release version [skip ci]"
+          git push || (git pull --rebase origin main && git push)
 
       - name: Remove keystore from runner
         if: always()
