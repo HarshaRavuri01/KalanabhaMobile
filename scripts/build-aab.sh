@@ -25,11 +25,16 @@ NEW_NAME="${MAJOR}.${NEW_MINOR}"
 
 echo "==> Version: ${CURRENT_NAME} (code ${CURRENT_CODE}) -> ${NEW_NAME} (code ${NEW_CODE})"
 
-sed -i '' "s/versionCode ${CURRENT_CODE}/versionCode ${NEW_CODE}/" "$GRADLE_FILE"
-sed -i '' "s/versionName \"${CURRENT_NAME}\"/versionName \"${NEW_NAME}\"/" "$GRADLE_FILE"
+# -i.bak (not -i '') is the portable form: BSD sed (macOS) and GNU sed
+# (Linux, e.g. GitHub Actions runners) parse `-i ''` differently — GNU
+# sed takes the next arg as the file to edit instead of an empty backup
+# suffix, which silently breaks this on CI. -i.bak works identically on
+# both, so we just delete the .bak afterward.
+sed -i.bak "s/versionCode ${CURRENT_CODE}/versionCode ${NEW_CODE}/" "$GRADLE_FILE" && rm -f "$GRADLE_FILE.bak"
+sed -i.bak "s/versionName \"${CURRENT_NAME}\"/versionName \"${NEW_NAME}\"/" "$GRADLE_FILE" && rm -f "$GRADLE_FILE.bak"
 
 APP_VERSION_FILE="$ROOT/src/config/appVersion.ts"
-sed -i '' "s/ANDROID_VERSION_CODE = ${CURRENT_CODE};/ANDROID_VERSION_CODE = ${NEW_CODE};/" "$APP_VERSION_FILE"
+sed -i.bak "s/ANDROID_VERSION_CODE = ${CURRENT_CODE};/ANDROID_VERSION_CODE = ${NEW_CODE};/" "$APP_VERSION_FILE" && rm -f "$APP_VERSION_FILE.bak"
 
 echo "==> Building release AAB"
 cd "$ROOT/android"
