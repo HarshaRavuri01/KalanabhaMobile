@@ -1,0 +1,91 @@
+name: Release to Play Store
+
+# Manual-only — this never runs on a push/PR. Releasing to Play Store is a
+# deliberate, risky action (see required secrets below), so it always
+# starts from a human clicking "Run workflow" and picking a track.
+on:
+  workflow_dispatch:
+    inputs:
+      track:
+        description: "Play Store track to upload to"
+        required: true
+        type: choice
+        options:
+          - internal
+          - alpha
+          - beta
+          - production
+        default: internal
+      release_status:
+        description: "draft = you still click publish in Play Console; completed = goes live on this track immediately"
+        required: true
+        type: choice
+        options:
+          - draft
+          - completed
+        default: draft
+
+jobs:
+  build-and-upload:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write # needed to commit the version bump back to the repo
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 17
+
+      - name: Install JS dependencies
+        run: npm ci
+
+      - name: Decode release keystore
+        run: |
+          echo "${{ secrets.ANDROID_KEYSTORE_BASE64 }}" | base64 -d > android/app/release.keystore
+
+      - name: Write Gradle signing properties
+        run: |
+          mkdir -p ~/.gradle
+          cat >> ~/.gradle/gradle.properties <<EOF
+          KALANABHA_RELEASE_STORE_FILE=release.keystore
+          KALANABHA_RELEASE_STORE_PASSWORD=${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+          KALANABHA_RELEASE_KEY_ALIAS=${{ secrets.ANDROID_KEY_ALIAS }}
+          KALANABHA_RELEASE_KEY_PASSWORD=${{ secrets.ANDROID_KEY_PASSWORD }}
+          EOF
+
+      # Same auto-increment scripts/build-aab.sh already does for local
+      # builds — reused here so CI and local builds can never bump the
+      # version differently. The bump is committed back below so the
+      # repo's build.gradle always reflects the last version actually
+      # shipped, however the build was triggered.
+      - name: Build signed AAB (auto-bumps version)
+        run: ./scripts/build-aab.sh
+
+      - name: Commit version bump
+        run: |
+          git config user.name "kalanabha-release-bot"
+          git config user.email "actions@users.noreply.github.com"
+          git add android/app/build.gradle src/config/appVersion.ts
+          git diff --cached --quiet || git commit -m "chore: bump release version [skip ci]"
+          git push
+
+      - name: Upload to Play Store
+        uses: r0adkll/upload-google-play@v1
+        with:
+          serviceAccountJsonPlainText: ${{ secrets.PLAY_SERVICE_ACCOUNT_JSON }}
+          packageName: com.kalanabhaMobile
+          releaseFiles: android/app/build/outputs/bundle/release/app-release.aab
+          track: ${{ inputs.track }}
+          status: ${{ inputs.release_status }}
+
+      - name: Remove keystore from runner
+        if: always()
+        run: rm -f android/app/release.keystore
