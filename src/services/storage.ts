@@ -219,6 +219,22 @@ export const getStoredLanguage = (): string | null => {
 
 
 
+const THEME_MODE_KEY = 'theme_mode';
+
+export type ThemeMode = 'light' | 'dark' | 'system';
+
+export const setStoredThemeMode = (mode: ThemeMode): void => {
+    storage.set(THEME_MODE_KEY, mode);
+};
+
+export const getStoredThemeMode = (): ThemeMode => {
+    const value = storage.getString(THEME_MODE_KEY);
+    return value === 'light' || value === 'dark' ? value : 'system';
+};
+
+
+
+
 
 
 

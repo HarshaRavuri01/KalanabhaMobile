@@ -10,7 +10,8 @@
 import React, { useEffect, useState } from 'react';
 import { View, Text, StyleSheet, Pressable, TextInput, Platform, Animated, Image, Dimensions } from 'react-native';
 import LinearGradient from 'react-native-linear-gradient';
-import { MapPin, Bell, Search, QrCode, Users, MessageCircle, Zap, ChevronRight, RotateCw, ShieldCheck } from 'lucide-react-native';
+import { MapPin, Bell, Search, QrCode, Users, MessageCircle, Zap, ChevronRight, RotateCw, ShieldCheck, Sun, Moon } from 'lucide-react-native';
+import { useAppTheme } from '@theme/ThemeContext';
 import { useTranslation } from 'react-i18next';
 import { useAutoAddress } from '@location/useAutoAddress';
 import PlacePicker from '@components/PlacePicker';
@@ -144,6 +145,8 @@ const HomeHeader: React.FC<Props> = ({
                     />
 
                     <View style={styles.headerActions}>
+                        <ThemeToggleButton styles={styles} />
+
                         <Pressable style={styles.notifBtn} onPress={onOpenInbox}>
                             <MessageCircle size={20} color="#F1F5F9" />
                         </Pressable>
@@ -186,7 +189,7 @@ const HomeHeader: React.FC<Props> = ({
                     <TextInput
                         style={styles.searchInput}
                         placeholder={t('home.searchPlaceholder')}
-                        placeholderTextColor={COLORS.textLight}
+                        placeholderTextColor={COLORS.textSecondary}
                         value={searchText}
                         onChangeText={onSearchChange}
                         onSubmitEditing={onSubmitSearch}
@@ -202,6 +205,19 @@ const HomeHeader: React.FC<Props> = ({
 };
 
 export default HomeHeader;
+
+// Manual light/dark override — see ThemeContext.toggleTheme. Local to
+// HomeHeader (not threaded through Props) since it reads/writes the
+// theme directly via context, same pattern as any other screen that
+// needs isDark without the parent having to plumb it through.
+const ThemeToggleButton: React.FC<{ styles: ReturnType<typeof makeStyles> }> = ({ styles }) => {
+    const { isDark, toggleTheme } = useAppTheme();
+    return (
+        <Pressable style={styles.notifBtn} onPress={toggleTheme}>
+            {isDark ? <Sun size={20} color="#F1F5F9" /> : <Moon size={20} color="#F1F5F9" />}
+        </Pressable>
+    );
+};
 
 const makeStyles = (COLORS: HomeColors, FONTS: HomeFonts) => StyleSheet.create({
     header: {
