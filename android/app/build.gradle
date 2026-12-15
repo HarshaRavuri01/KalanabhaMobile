@@ -60,7 +60,7 @@ react {
 /**
  * Set this to true to Run Proguard on Release builds to minify the Java bytecode.
  */
-def enableProguardInReleaseBuilds = false
+def enableProguardInReleaseBuilds = true
 
 /**
  * The preferred build flavor of JavaScriptCore (JSC)
@@ -87,8 +87,20 @@ android {
         applicationId "com.kalanabhaMobile"
         minSdkVersion rootProject.ext.minSdkVersion
         targetSdkVersion rootProject.ext.targetSdkVersion
-        versionCode 1
-        versionName "1.0"
+        versionCode 10
+        versionName "1.9"
+    }
+    // Only affects assembleRelease (the sideload .apk) — Play Store ignores
+    // this and always splits the .aab per-device on its own, so this exists
+    // purely to keep local test APKs from bundling all 4 ABIs' native
+    // libraries into one install.
+    splits {
+        abi {
+            enable true
+            reset()
+            include "armeabi-v7a", "arm64-v8a", "x86", "x86_64"
+            universalApk false
+        }
     }
     signingConfigs {
         debug {
@@ -97,16 +109,30 @@ android {
             keyAlias 'androiddebugkey'
             keyPassword 'android'
         }
+        // The real release key. Lives outside the project (in
+        // ~/.gradle/gradle.properties), never committed:
+        //   KALANABHA_RELEASE_STORE_FILE, KALANABHA_RELEASE_STORE_PASSWORD,
+        //   KALANABHA_RELEASE_KEY_ALIAS, KALANABHA_RELEASE_KEY_PASSWORD
+        if (project.hasProperty('KALANABHA_RELEASE_STORE_FILE')) {
+            release {
+                storeFile file(KALANABHA_RELEASE_STORE_FILE)
+                storePassword KALANABHA_RELEASE_STORE_PASSWORD
+                keyAlias KALANABHA_RELEASE_KEY_ALIAS
+                keyPassword KALANABHA_RELEASE_KEY_PASSWORD
+            }
+        }
     }
     buildTypes {
         debug {
             signingConfig signingConfigs.debug
         }
         release {
-            // Caution! In production, you need to generate your own keystore file.
-            // see https://reactnative.dev/docs/signed-apk-android.
-            signingConfig signingConfigs.debug
+            // Falls back to the debug key only if the real release key
+            // isn't configured on this machine — so a Play Store build
+            // can never be silently debug-signed by accident.
+            signingConfig project.hasProperty('KALANABHA_RELEASE_STORE_FILE') ? signingConfigs.release : signingConfigs.debug
             minifyEnabled enableProguardInReleaseBuilds
+            shrinkResources enableProguardInReleaseBuilds
             proguardFiles getDefaultProguardFile("proguard-android.txt"), "proguard-rules.pro"
         }
     }

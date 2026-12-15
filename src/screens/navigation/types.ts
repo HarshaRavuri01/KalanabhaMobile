@@ -9,6 +9,7 @@ export type AddOrderPrefill = {
 
 export type RootStackParamList = {
   Splash: undefined;
+  ForceUpdate: { apkUrl: string };
   LanguageSelect: undefined;
   OnBoarding: undefined;
   LocationPinPicker: {

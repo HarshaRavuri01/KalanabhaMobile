@@ -15,6 +15,9 @@ import { RootStackParamList } from '../navigation/types';
 import { useAppTheme } from '@theme/ThemeContext';
 import { useTranslation } from 'react-i18next';
 import { getStoredLanguage } from '@services/storage';
+import { checkAppVersion } from '../../features/app-version/api';
+import { initializeSslPinning } from 'react-native-ssl-public-key-pinning';
+import { SSL_PIN_DOMAIN, SSL_PINS, SSL_PIN_EXPIRATION_DATE } from '@config/sslPins';
 
 const { width } = Dimensions.get('window');
 type Nav = NativeStackNavigationProp<RootStackParamList, 'Splash'>;
@@ -53,7 +56,36 @@ const Splash = () => {
         
         
         const nextRoute = getStoredLanguage() === null ? 'LanguageSelect' : 'OnBoarding';
-        const timer = setTimeout(() => navigation.replace(nextRoute), 1700);
+        const timer = setTimeout(() => {
+            checkAppVersion().then(async (info) => {
+                // __DEV__ builds hit a plain-HTTP localhost API (see
+                // config/env.ts) — pinning a cert that doesn't exist there
+                // would break every local dev run, so this only ever runs
+                // in release builds. A missing/failed version-check (info
+                // null) also skips pinning for this launch rather than
+                // risking a bad init — same fail-open posture as the rest
+                // of this check already has for offline/API-down cases.
+                if (!__DEV__ && info?.sslPinningEnabled !== false) {
+                    try {
+                        await initializeSslPinning({
+                            [SSL_PIN_DOMAIN]: {
+                                includeSubdomains: false,
+                                publicKeyHashes: SSL_PINS,
+                                expirationDate: SSL_PIN_EXPIRATION_DATE,
+                            },
+                        });
+                    } catch (error) {
+                        console.warn('[splash] SSL pinning init failed', error);
+                    }
+                }
+
+                if (info?.forceUpdate) {
+                    navigation.replace('ForceUpdate', { apkUrl: info.apkUrl });
+                } else {
+                    navigation.replace(nextRoute);
+                }
+            });
+        }, 1700);
         return () => clearTimeout(timer);
     }, []);
 
