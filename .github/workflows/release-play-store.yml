@@ -23,7 +23,7 @@ on:
         options:
           - draft
           - completed
-        default: draft
+        default: completed
 
 jobs:
   build-and-upload:
