@@ -90,13 +90,16 @@ android {
         versionCode 10
         versionName "1.9"
     }
-    // Only affects assembleRelease (the sideload .apk) — Play Store ignores
-    // this and always splits the .aab per-device on its own, so this exists
-    // purely to keep local test APKs from bundling all 4 ABIs' native
-    // libraries into one install.
+    // Only meant for assembleRelease (the sideload .apk) — Play Store
+    // ignores this and always splits the .aab per-device on its own. Must
+    // actually be gated off for bundleRelease, not just commented as such:
+    // leaving `enable true` on unconditionally makes R8 emit one
+    // shrunk-resources file per ABI, which buildReleasePreBundle can't
+    // merge into a single .aab ("Multiple shrunk-resources files found").
+    def isBundleBuild = gradle.startParameter.taskNames.any { it.toLowerCase().contains("bundle") }
     splits {
         abi {
-            enable true
+            enable !isBundleBuild
             reset()
             include "armeabi-v7a", "arm64-v8a", "x86", "x86_64"
             universalApk false
