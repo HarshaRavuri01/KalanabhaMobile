@@ -1,4 +1,4 @@
-import React, { useEffect } from 'react';
+import React, { useEffect, useRef } from 'react';
 import { StyleSheet, Text, View } from 'react-native';
 
 import './src/i18n';
@@ -71,6 +71,7 @@ import ShipmentScreen from '@screens/HomeScreens/shipment';
 import { useAuthState } from '@hooks/useAuthState';
 import { useAuthStore } from '@features/store/authStore';
 import { useNotificationsSocket } from '@features/notifications/hooks';
+import { trackRole, trackScreen } from '@services/analytics';
 
 const Stack = createNativeStackNavigator();
 
@@ -84,6 +85,8 @@ const NotificationsSocketBridge = () => {
 const App = () => {
   const { isAuthenticated } = useAuthState();
   const role = useAuthStore(s => s.user?.role);
+  const currentScreen = useRef<string | undefined>(undefined);
+  useEffect(() => { trackRole(isAuthenticated ? role : undefined); }, [isAuthenticated, role]);
   const showAppFlow = isAuthenticated && !!role;
   const resolvingSession = isAuthenticated && !role;
   useEffect(() => {
@@ -135,6 +138,14 @@ const App = () => {
                   navigationRef,
                 );
                 flushPendingNotificationTarget();
+                const name = (navigationRef.getCurrentRoute() as { name: string } | undefined)?.name;
+                currentScreen.current = name;
+                if (name) trackScreen(name);
+              }}
+              onStateChange={() => {
+                const name = (navigationRef.getCurrentRoute() as { name: string } | undefined)?.name;
+                if (name && name !== currentScreen.current) trackScreen(name);
+                currentScreen.current = name;
               }}
             >
               <Stack.Navigator

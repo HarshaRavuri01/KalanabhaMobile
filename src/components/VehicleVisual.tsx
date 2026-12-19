@@ -56,9 +56,10 @@ interface Props {
     borderRadius?: number;
     backgroundColor: string;
     iconColor: string;
+    resizeMode?: 'cover' | 'contain';
 }
 
-const VehicleVisual: React.FC<Props> = ({ vehicle, size, width, height, iconSize, borderRadius = 16, backgroundColor, iconColor }) => {
+const VehicleVisual: React.FC<Props> = ({ vehicle, size, width, height, iconSize, borderRadius = 16, backgroundColor, iconColor, resizeMode = 'cover' }) => {
     const Icon = vehicleIconFor(vehicle.name);
     const [loaded, setLoaded] = useState(false);
     const [failed, setFailed] = useState(false);
@@ -85,7 +86,7 @@ const VehicleVisual: React.FC<Props> = ({ vehicle, size, width, height, iconSize
                     <Image
                         source={imageSource!}
                         style={[styles.image, { borderRadius }]}
-                        resizeMode="cover"
+                        resizeMode={resizeMode}
                         onLoad={onLoad}
                         onError={() => setFailed(true)}
                     />

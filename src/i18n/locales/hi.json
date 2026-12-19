@@ -96,6 +96,10 @@
     "tamil": "தமிழ் (Tamil)"
   },
   "home": {
+    "pickAndDropServices": "पिकअप और ड्रॉप सेवाएं",
+    "moreServices": "और सेवाएं",
+    "parcels": "पार्सल",
+    "parcelsHint": "दस्तावेज़ व सामान",
     "goodMorning": "सुप्रभात",
     "goodAfternoon": "शुभ दोपहर",
     "goodEvening": "शुभ संध्या",
@@ -710,7 +714,14 @@
     "yourTrips": "आपकी यात्राएं",
     "chatWithCustomer": "ग्राहक से चैट करें",
     "noTripsYet": "अभी तक कोई यात्रा नहीं",
-    "acceptedShowHere": "स्वीकृत डिलीवरी यहां दिखाई देंगी।"
+    "acceptedShowHere": "स्वीकृत डिलीवरी यहां दिखाई देंगी।",
+    "tripSheet": "ट्रिप शीट",
+    "findReturnLoads": "वापसी के लिए पास के लोड खोजें",
+    "noReturnLoads": "अभी कोई उपयुक्त लोड उपलब्ध नहीं है",
+    "returnLoadAccepted": "वापसी का लोड स्वीकार किया गया",
+    "returnLoadUnavailable": "यह लोड अब उपलब्ध नहीं है",
+    "returnLoadDistance": "ड्रॉप से {{distance}} किमी · {{weight}} किग्रा",
+    "acceptReturnLoad": "स्वीकार करें"
   },
   "earnings": {
     "title": "कमाई",
@@ -756,6 +767,7 @@
     "gallery": "गैलरी"
   },
   "fuelStations": {
+    "attachToTrip": "मौजूदा यात्रा {{id}} में खर्च जोड़ें",
     "unableToGetLocation": "आपका वर्तमान स्थान प्राप्त करने में असमर्थ",
     "nearbyFuelStations": "आस-पास के फ्यूल स्टेशन",
     "findingFuelStations": "आपके पास फ्यूल स्टेशन खोजे जा रहे हैं…",

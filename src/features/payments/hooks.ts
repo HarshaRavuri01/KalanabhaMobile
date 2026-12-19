@@ -28,7 +28,7 @@ export const usePayForShipment = () => {
                 amount: order.amount,
                 currency: order.currency,
                 name: 'Kalanabha',
-                description: 'Shipment payment',
+                description: order.stage === 'BALANCE' ? 'Delivery balance' : order.stage === 'ADVANCE' ? '80% shipment advance' : 'Shipment payment',
                 prefill: {
                     name: customerName,
                     email: customerEmail,
@@ -46,6 +46,7 @@ export const usePayForShipment = () => {
         onSuccess: (_result, { shipmentId }) => {
             queryClient.invalidateQueries({ queryKey: shipmentKeys.detail(shipmentId) });
             queryClient.invalidateQueries({ queryKey: shipmentKeys.mine() });
+            queryClient.invalidateQueries({ queryKey: ['payment-summary', shipmentId] });
         },
     });
 };

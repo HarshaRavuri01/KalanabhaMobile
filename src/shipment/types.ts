@@ -141,7 +141,7 @@ export interface Shipment {
 
     
     
-    paymentStatus: 'PENDING' | 'PAID' | 'FAILED' | 'REFUNDED';
+    paymentStatus: 'PENDING' | 'PARTIALLY_PAID' | 'PAID' | 'FAILED' | 'REFUNDED';
 
     
     promoCode: string | null;

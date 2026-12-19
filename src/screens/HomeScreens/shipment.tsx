@@ -14,13 +14,13 @@ import {
   ActivityIndicator,
   Share as RNShare,
 } from 'react-native';
-import LinearGradient from 'react-native-linear-gradient';
 import { SkeletonList } from '@components/ui';
 import { EmptyState } from '@components/EmptyState';
 import { useNavigation } from '@react-navigation/native';
 import { useTranslation } from 'react-i18next';
 import { NativeStackNavigationProp } from '@react-navigation/native-stack';
 import { useMyShipments, useCancelShipment, useCancellationPreview, useShipmentPodPdf } from '@features/shipments/hooks';
+import { getInvoicePdfBase64, getLorryReceiptPdfBase64 } from '@features/shipments/api/shipments.api';
 import Share from 'react-native-share';
 import { normalizeError } from '@utils/error';
 import type { Shipment as MyShipment } from '@shipment/types';
@@ -224,7 +224,7 @@ const toListItem = (s: MyShipment) => ({
 });
 
 const ShipmentScreen = () => {
-  const { colors: BRAND } = useAppTheme();
+  const { colors: BRAND, isDark } = useAppTheme();
   const { t } = useTranslation();
   const C = useMemo(() => makeC(BRAND), [BRAND]);
   const STATUS = useMemo(() => makeStatus(C, t), [C, t]);
@@ -330,19 +330,11 @@ const ShipmentScreen = () => {
 
   return (
     <View style={styles.root}>
-      <StatusBar barStyle="light-content" backgroundColor={C.primaryDark} />
+      <StatusBar barStyle={isDark ? 'light-content' : 'dark-content'} backgroundColor={C.card} />
 
       {}
       <Animated.View style={[headerAnimStyle]}>
-        <LinearGradient
-          colors={[C.primary, C.primaryDark]}
-          start={{ x: 0, y: 0 }}
-          end={{ x: 1, y: 1 }}
-          style={styles.header}
-        >
-          <View style={styles.blob1} />
-          <View style={styles.blob2} />
-          <View style={styles.blob3} />
+        <View style={styles.header}>
 
           {}
           <View style={styles.headerTop}>
@@ -385,7 +377,7 @@ const ShipmentScreen = () => {
             />
             <SlidersHorizontal size={16} color={C.textLight} />
           </View>
-        </LinearGradient>
+        </View>
       </Animated.View>
 
       {}
@@ -666,7 +658,9 @@ const ShipmentCard: React.FC<ShipmentCardProps> = ({
     setCancelModalOpen(false);
     cancelShipment(cancelReason.trim() || undefined, {
       onSuccess: updated => {
-        if (updated.paymentStatus === 'REFUNDED' && updated.refundAmount > 0) {
+        if (updated.refundPending) {
+          showToast('Order cancelled. Your refund is pending; please contact support.', 'error');
+        } else if (updated.paymentStatus === 'REFUNDED' && updated.refundAmount > 0) {
           showToast(`Cancelled — ₹${updated.refundAmount} will be refunded`, 'success');
         } else {
           showToast('Order cancelled', 'success');
@@ -930,6 +924,29 @@ const ShipmentCard: React.FC<ShipmentCardProps> = ({
                     POD
                   </Text>
                 </Pressable>
+                <Pressable
+                  style={styles.podBtn}
+                  disabled={downloadingPod}
+                  onPress={async () => {
+                    setDownloadingPod(true);
+                    try {
+                      const base64 = await getInvoicePdfBase64(item.id);
+                      await Share.open({
+                        url: `data:application/pdf;base64,${base64}`,
+                        type: 'application/pdf',
+                        filename: `Invoice-${item.trackingId}`,
+                        failOnCancel: false,
+                      });
+                    } catch (err) {
+                      showToast(normalizeError(err) || 'Could not download invoice', 'error');
+                    } finally {
+                      setDownloadingPod(false);
+                    }
+                  }}
+                >
+                  <Download size={12} color={C.textMid} />
+                  <Text style={[styles.podBtnText, { fontFamily: FONTS.SEMI_BOLD_PRIMARY }]}>Invoice</Text>
+                </Pressable>
               </View>
             </View>
           ) : hasDriver ? (
@@ -1011,6 +1028,23 @@ const ShipmentCard: React.FC<ShipmentCardProps> = ({
               </Pressable>
             </View>
           )}
+          <Pressable
+            style={[styles.podBtn, { alignSelf: 'flex-start', marginTop: 8 }]}
+            disabled={downloadingPod}
+            onPress={async event => {
+              event.stopPropagation();
+              setDownloadingPod(true);
+              try {
+                const base64 = await getLorryReceiptPdfBase64(item.id);
+                await Share.open({ url: `data:application/pdf;base64,${base64}`, type: 'application/pdf', filename: `LR-${item.trackingId}`, failOnCancel: false });
+              } catch (err) {
+                showToast(normalizeError(err) || 'Could not download lorry receipt', 'error');
+              } finally { setDownloadingPod(false); }
+            }}
+          >
+            <Download size={12} color={C.textMid} />
+            <Text style={[styles.podBtnText, { fontFamily: FONTS.SEMI_BOLD_PRIMARY }]}>Lorry receipt</Text>
+          </Pressable>
         </View>
       </Pressable>
 
@@ -1108,11 +1142,7 @@ const makeStyles = (C: ListColors) =>
       paddingHorizontal: S(16),
       paddingBottom: H(12),
       overflow: 'hidden',
-      elevation: 4,
-      shadowColor: '#000',
-      shadowOffset: { width: 0, height: 4 },
-      shadowOpacity: 0.12,
-      shadowRadius: 12,
+      backgroundColor: C.card,
     },
     blob1: {
       position: 'absolute',
@@ -1150,30 +1180,30 @@ const makeStyles = (C: ListColors) =>
       gap: S(10),
     },
     headerSub: {
-      color: 'rgba(255,255,255,0.8)',
+      color: C.textMid,
       fontSize: 12,
       marginTop: H(3),
     },
     headerTitle: {
-      color: '#fff',
+      color: C.text,
       fontSize: 24,
       letterSpacing: -0.5,
     },
     activeTripsBadge: {
-      backgroundColor: 'rgba(255,255,255,0.2)',
+      backgroundColor: C.primaryLight,
       borderRadius: W(12),
       paddingHorizontal: S(12),
       paddingVertical: H(6),
       borderWidth: 1,
-      borderColor: 'rgba(255,255,255,0.25)',
+      borderColor: C.primaryLight,
     },
-    activeTripsBadgeText: { color: '#fff', fontSize: 11 },
+    activeTripsBadgeText: { color: C.primary, fontSize: 11 },
 
     searchBar: {
       flexDirection: 'row',
       alignItems: 'center',
       gap: S(8),
-      backgroundColor: C.white,
+      backgroundColor: C.bg,
       borderRadius: W(14),
       paddingHorizontal: S(14),
       height: H(46),
@@ -1186,10 +1216,10 @@ const makeStyles = (C: ListColors) =>
 
     
     tabsWrap: {
-      backgroundColor: C.white,
+      backgroundColor: C.card,
       borderBottomWidth: 1,
       borderBottomColor: C.border,
-      elevation: 2,
+      elevation: 0,
       shadowColor: C.primary,
       shadowOffset: { width: 0, height: 2 },
       shadowOpacity: 0.05,
@@ -1250,13 +1280,13 @@ const makeStyles = (C: ListColors) =>
       borderRadius: W(16),
       flexDirection: 'row',
       overflow: 'hidden',
-      shadowColor: '#2B3FD4',
+      shadowColor: '#000',
       shadowOffset: { width: 0, height: 3 },
-      shadowOpacity: 0.08,
+      shadowOpacity: 0.03,
       shadowRadius: 12,
-      elevation: 3,
+      elevation: 0,
     },
-    cardAccent: { width: W(5) },
+    cardAccent: { width: W(3) },
     cardBody: { flex: 1, padding: S(14), gap: H(10) },
 
     cardHeader: {

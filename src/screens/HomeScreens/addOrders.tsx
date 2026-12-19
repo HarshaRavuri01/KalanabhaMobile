@@ -19,7 +19,6 @@ import {
   Switch,
   Modal,
   ActivityIndicator,
-  Image,
 } from 'react-native';
 import LinearGradient from 'react-native-linear-gradient';
 import { showToast } from '@ui/alert/toastStore';
@@ -531,7 +530,7 @@ const makeInputStyles = (COLORS: OrderColors) =>
       height: 48,
       backgroundColor: COLORS.surface,
     },
-    rowFocused: { borderColor: COLORS.primary, backgroundColor: '#FAFCFF' },
+    rowFocused: { borderColor: COLORS.primary, backgroundColor: COLORS.surface },
     rowError: { borderColor: COLORS.danger },
     icon: { marginRight: 8 },
     
@@ -882,11 +881,6 @@ type ShipmentCategory = 'PARCEL' | 'HOUSE_SHIFTING';
 
 
 
-const CATEGORY_IMAGES: Record<ShipmentCategory, ReturnType<typeof require>> = {
-  PARCEL: require('../../../assets/images/home/category-package.png'),
-  HOUSE_SHIFTING: require('../../../assets/images/home/category-house-shifting.png'),
-};
-
 const makeCategoryOptions = (
   t: (key: string) => string,
 ): {
@@ -966,17 +960,8 @@ const StepCategory = ({
             onPress={() => onSelect(opt.key)}
             activeOpacity={0.9}
           >
-            <Image
-              source={CATEGORY_IMAGES[opt.key]}
-              resizeMode="cover"
-              style={catStyles.image}
-            />
-            <LinearGradient
-              colors={['transparent', 'rgba(0,0,0,0.72)']}
-              style={catStyles.scrim}
-            />
             <View style={catStyles.iconWrap}>
-              <opt.icon size={20} color="#fff" />
+              <opt.icon size={23} color={COLORS.primary} />
             </View>
             <View style={catStyles.textWrap}>
               <Text style={catStyles.title}>{opt.title}</Text>
@@ -1026,38 +1011,32 @@ const makeCategoryStyles = (COLORS: OrderColors) =>
       color: COLORS.textMuted,
     },
     card: {
-      height: 152,
+      minHeight: 100,
       borderRadius: RADIUS.lg,
       overflow: 'hidden',
       marginBottom: 14,
       position: 'relative',
-      borderWidth: 2,
-      borderColor: 'transparent',
+      borderWidth: 1,
+      borderColor: COLORS.border,
       backgroundColor: COLORS.surface,
+      flexDirection: 'row',
+      alignItems: 'center',
+      padding: 16,
     },
     cardActive: { borderColor: COLORS.primary },
-    image: {
-      ...StyleSheet.absoluteFillObject,
-      width: undefined,
-      height: undefined,
-    },
-    scrim: { ...StyleSheet.absoluteFillObject },
     iconWrap: {
-      position: 'absolute',
-      top: 12,
-      left: 12,
-      width: 36,
-      height: 36,
-      borderRadius: 12,
-      backgroundColor: 'rgba(255,255,255,0.22)',
+      width: 48,
+      height: 48,
+      borderRadius: 15,
+      backgroundColor: COLORS.primaryLight,
       alignItems: 'center',
       justifyContent: 'center',
     },
-    textWrap: { position: 'absolute', left: 14, right: 14, bottom: 12 },
-    title: { fontSize: 16, fontFamily: FONTS.BOLD_PRIMARY, color: '#fff' },
+    textWrap: { flex: 1, marginLeft: 14, marginRight: 24 },
+    title: { fontSize: 15, fontFamily: FONTS.BOLD_PRIMARY, color: COLORS.text },
     subtitle: {
       fontSize: 12,
-      color: 'rgba(255,255,255,0.85)',
+      color: COLORS.textSecondary,
       marginTop: 3,
       lineHeight: 16,
     },
@@ -1081,7 +1060,7 @@ const makeCategoryStyles = (COLORS: OrderColors) =>
       padding: 12,
       marginBottom: 8,
     },
-    infoText: { flex: 1, fontSize: 12, color: COLORS.text, lineHeight: 17 },
+    infoText: { flex: 1, fontSize: 12, color: '#704800', lineHeight: 17 },
   });
 
 const StepSender = ({
@@ -2013,7 +1992,9 @@ const StepOrderDetails = ({
   
   
   const promoDiscount =
-    promoResult?.valid && data.promoCode.trim() ? promoResult.discount : 0;
+    promoResult?.valid && data.promoCode.trim() && basePrice != null
+      ? Math.min(promoResult.discount, Math.max(0, basePrice - (fareEstimate.minimumPrice ?? 0)))
+      : 0;
   const total =
     basePrice != null ? Math.max(0, basePrice - promoDiscount) : null;
 
@@ -2245,7 +2226,7 @@ const StepOrderDetails = ({
           ]}
         >
           {promoResult.valid
-            ? t('addOrder.promoApplied', { discount: promoResult.discount })
+            ? t('addOrder.promoApplied', { discount: promoDiscount })
             : promoResult.reason ?? t('addOrder.promoInvalid')}
         </Text>
       )}
@@ -3325,12 +3306,7 @@ const StepHeader = ({
   const headerStyles = useMemo(() => makeHeaderStyles(COLORS), [COLORS]);
   const progress = (current / (total - 1)) * 100;
   return (
-    <LinearGradient
-      colors={[COLORS.primary, COLORS.primaryDark]}
-      style={headerStyles.gradient}
-      start={{ x: 0, y: 0 }}
-      end={{ x: 1, y: 1 }}
-    >
+    <View style={headerStyles.gradient}>
       <Text style={headerStyles.title}>{t('addOrder.headerTitle')}</Text>
       <Text style={headerStyles.subtitle}>
         {t('addOrder.stepProgress', {
@@ -3394,7 +3370,7 @@ const StepHeader = ({
           );
         })}
       </View>
-    </LinearGradient>
+    </View>
   );
 };
 
@@ -3404,29 +3380,28 @@ const makeHeaderStyles = (COLORS: OrderColors) =>
       paddingTop: Platform.OS === 'ios' ? 55 : 40,
       paddingHorizontal: 20,
       paddingBottom: 20,
-      borderBottomLeftRadius: 24,
-      borderBottomRightRadius: 24,
+      backgroundColor: COLORS.surface,
     },
     title: {
-      color: '#fff',
+      color: COLORS.text,
       fontSize: 22,
       fontFamily: FONTS.BOLD_PRIMARY,
       letterSpacing: 0.3,
     },
     subtitle: {
-      color: 'rgba(255,255,255,0.65)',
+      color: COLORS.textSecondary,
       fontSize: 12,
       marginTop: 3,
       marginBottom: 14,
     },
     track: {
       height: 3,
-      backgroundColor: 'rgba(255,255,255,0.2)',
+      backgroundColor: COLORS.border,
       borderRadius: 2,
       overflow: 'hidden',
       marginBottom: 18,
     },
-    fill: { height: '100%', backgroundColor: '#fff', borderRadius: 2 },
+    fill: { height: '100%', backgroundColor: COLORS.primary, borderRadius: 2 },
     stepsRow: { flexDirection: 'row', alignItems: 'flex-start' },
     stepNode: { alignItems: 'center', width: 52 },
     stepCircle: {
@@ -3434,44 +3409,40 @@ const makeHeaderStyles = (COLORS: OrderColors) =>
       height: 36,
       borderRadius: 18,
       borderWidth: 2,
-      borderColor: 'rgba(255,255,255,0.35)',
-      backgroundColor: 'rgba(255,255,255,0.12)',
+      borderColor: COLORS.border,
+      backgroundColor: COLORS.bg,
       alignItems: 'center',
       justifyContent: 'center',
     },
-    stepDone: { backgroundColor: '#fff', borderColor: '#fff' },
+    stepDone: { backgroundColor: COLORS.primaryLight, borderColor: COLORS.primaryLight },
     stepActive: {
-      backgroundColor: '#fff',
-      borderColor: '#fff',
-      shadowColor: '#fff',
-      shadowOpacity: 0.4,
-      shadowRadius: 8,
-      elevation: 4,
+      backgroundColor: COLORS.primaryLight,
+      borderColor: COLORS.primary,
     },
     stepNum: { fontSize: 14, color: 'rgba(255,255,255,0.6)' },
     stepNumDone: { color: COLORS.primary, fontFamily: FONTS.BOLD_PRIMARY },
     stepNumActive: { color: COLORS.primary, fontFamily: FONTS.BOLD_PRIMARY },
     stepLabel: {
       fontSize: 10,
-      color: 'rgba(255,255,255,0.45)',
+      color: COLORS.textSecondary,
       marginTop: 4,
       fontFamily: FONTS.MEDIUM_PRIMARY,
     },
-    stepLabelActive: { color: '#fff', fontFamily: FONTS.BOLD_PRIMARY },
+    stepLabelActive: { color: COLORS.text, fontFamily: FONTS.BOLD_PRIMARY },
     connector: {
       flex: 1,
       height: 2,
-      backgroundColor: 'rgba(255,255,255,0.2)',
+      backgroundColor: COLORS.border,
       marginTop: 17,
       borderRadius: 1,
     },
-    connectorDone: { backgroundColor: '#fff' },
+    connectorDone: { backgroundColor: COLORS.primary },
   });
 
 
 
 const NewOrder = () => {
-  const { colors: BRAND } = useAppTheme();
+  const { colors: BRAND, isDark } = useAppTheme();
   const { t } = useTranslation();
   const COLORS = useMemo(() => makeOrderColors(BRAND), [BRAND]);
   const STEPS = useMemo(() => makeSteps(t), [t]);
@@ -4145,7 +4116,7 @@ const NewOrder = () => {
 
   return (
     <View style={mainStyles.root}>
-      <StatusBar barStyle="light-content" backgroundColor={COLORS.primary} />
+      <StatusBar barStyle={isDark ? 'light-content' : 'dark-content'} backgroundColor={COLORS.surface} />
 
       {}
       <StepHeader current={step} total={STEPS.length} onStepPress={goToStep} />

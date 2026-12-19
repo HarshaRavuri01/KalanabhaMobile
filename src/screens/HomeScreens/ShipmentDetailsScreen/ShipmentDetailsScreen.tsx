@@ -50,6 +50,8 @@ import {
 } from '@features/shipments/hooks';
 import { getCancellationPreview } from '@features/shipments/api/shipments.api';
 import { usePayForShipment } from '@features/payments/hooks';
+import { getPaymentSummary } from '@features/payments/api';
+import { useQuery } from '@tanstack/react-query';
 import { DateTimeChipPicker } from '@components/DateTimeChipPicker';
 import { useLiveDriverLocation } from '@location/useLiveDriverLocation';
 import { useTurnByTurnRoute } from '@features/navigation/useTurnByTurnRoute';
@@ -232,6 +234,11 @@ const ShipmentDetailsScreen = () => {
   const [fullHistoryExpanded, setFullHistoryExpanded] = useState(false);
   const [copied, setCopied] = useState(false);
   const { mutate: payForShipment, isPending: payingNow } = usePayForShipment();
+  const { data: paymentSummary } = useQuery({
+    queryKey: ['payment-summary', shipmentId],
+    queryFn: () => getPaymentSummary(shipmentId!),
+    enabled: !!shipmentId && shipment?.paymentMode === 'prepaid',
+  });
   const [podViewerOpen, setPodViewerOpen] = useState(false);
   const { mutate: rescheduleShipment, isPending: rescheduling } =
     useRescheduleShipment(shipmentId ?? '');
@@ -544,7 +551,9 @@ const ShipmentDetailsScreen = () => {
               if (confirmed) {
                 cancelShipment(undefined, {
                   onSuccess: updated => {
-                    if (updated.paymentStatus === 'REFUNDED' && updated.refundAmount > 0) {
+                    if (updated.refundPending) {
+                      showToast('Pickup cancelled. Your refund is pending; please contact support.', 'error');
+                    } else if (updated.paymentStatus === 'REFUNDED' && updated.refundAmount > 0) {
                       showToast(`${t('shipmentDetails.pickupCancelled')} — ₹${updated.refundAmount} refunded`, 'success');
                     } else {
                       showToast(t('shipmentDetails.pickupCancelled'), 'success');
@@ -1063,8 +1072,23 @@ const ShipmentDetailsScreen = () => {
         <Text style={styles.payTotalLabel}>{t('shipmentDetails.total')}</Text>
         <Text style={styles.payTotalValue}>₹{shipment.price}</Text>
       </View>
+      {shipment.paymentMode === 'prepaid' && paymentSummary && (
+        <>
+          <View style={styles.payRow}>
+            <Text style={styles.payLabel}>Paid ₹{(paymentSummary.paidPaise / 100).toFixed(2)}</Text>
+            <Text style={styles.payValue}>Balance ₹{(paymentSummary.balancePaise / 100).toFixed(2)}</Text>
+          </View>
+          {paymentSummary.refundedPaise > 0 && (
+            <View style={styles.payRow}>
+              <Text style={styles.payLabel}>Refund issued</Text>
+              <Text style={styles.payValue}>₹{(paymentSummary.refundedPaise / 100).toFixed(2)}</Text>
+            </View>
+          )}
+        </>
+      )}
       {shipment.paymentMode === 'prepaid' &&
-        shipment.paymentStatus === 'PENDING' && (
+        (shipment.paymentStatus === 'PENDING' || shipment.paymentStatus === 'PARTIALLY_PAID') &&
+        (shipment.paymentStatus !== 'PARTIALLY_PAID' || (shipment.status === 'delivered' && !!shipment.podUploadedAt)) && (
           <TouchableOpacity
             style={styles.payNowBtn}
             activeOpacity={0.85}
@@ -1092,7 +1116,7 @@ const ShipmentDetailsScreen = () => {
               <ActivityIndicator color="#fff" />
             ) : (
               <Text style={styles.payNowBtnText}>
-                {t('shipmentDetails.payNow')}
+                {shipment.paymentStatus === 'PARTIALLY_PAID' ? 'Pay delivery balance' : 'Pay 80% advance'}
               </Text>
             )}
           </TouchableOpacity>

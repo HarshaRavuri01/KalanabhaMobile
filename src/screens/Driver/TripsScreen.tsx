@@ -15,8 +15,8 @@
 
 
 
-import React, { useCallback } from 'react';
-import { View, Text, StyleSheet, Pressable, FlatList } from 'react-native';
+import React, { useCallback, useState } from 'react';
+import { View, Text, StyleSheet, Pressable, FlatList, ActivityIndicator } from 'react-native';
 import { useNavigation } from '@react-navigation/native';
 import { MessageCircle, Package } from 'lucide-react-native';
 import { Images } from '@assets/images';
@@ -25,6 +25,9 @@ import { AsyncState } from '@components/AsyncState';
 import type { Shipment, ShipmentStatus } from '@shipment/types';
 import { useTranslation } from 'react-i18next';
 import FONTS from '@utils/fonts';
+import { acceptShipment, getDriverReturnLoads, getTripSheetPdfBase64, type ReturnLoadSuggestion } from '@features/shipments/api/shipments.api';
+import { showToast } from '@ui/alert/toastStore';
+import Share from 'react-native-share';
 
 const makeStatusLabel = (
   t: (key: string) => string,
@@ -51,15 +54,38 @@ const STATUS_COLOR: Record<ShipmentStatus, string> = {
 const TripRow = ({
   shipment,
   onChat,
+  onAccepted,
 }: {
   shipment: Shipment;
   onChat: (id: string) => void;
+  onAccepted: () => void;
 }) => {
   const navigation = useNavigation();
   const { t } = useTranslation();
   const STATUS_LABEL = React.useMemo(() => makeStatusLabel(t), [t]);
   const isActive =
     shipment.status === 'accepted' || shipment.status === 'in_transit';
+  const [returnLoads, setReturnLoads] = useState<ReturnLoadSuggestion[] | null>(null);
+  const [loadingReturn, setLoadingReturn] = useState(false);
+  const [acceptingId, setAcceptingId] = useState<string | null>(null);
+
+  const findReturnLoads = async () => {
+    setLoadingReturn(true);
+    try { setReturnLoads(await getDriverReturnLoads(shipment.id)); }
+    catch { showToast('Could not load return loads', 'error'); }
+    finally { setLoadingReturn(false); }
+  };
+
+  const takeReturnLoad = async (id: string) => {
+    setAcceptingId(id);
+    try {
+      await acceptShipment(id);
+      showToast(t('trips.returnLoadAccepted'), 'success');
+      setReturnLoads(null);
+      onAccepted();
+    } catch { showToast(t('trips.returnLoadUnavailable'), 'error'); await findReturnLoads(); }
+    finally { setAcceptingId(null); }
+  };
 
   return (
     <Pressable
@@ -102,6 +128,30 @@ const TripRow = ({
           </Pressable>
         )}
       </View>
+      <Pressable style={styles.returnButton} onPress={async event => {
+        event.stopPropagation();
+        try {
+          const base64 = await getTripSheetPdfBase64(shipment.id);
+          await Share.open({ url: `data:application/pdf;base64,${base64}`, type: 'application/pdf', filename: `Trip-Sheet-${shipment.trackingId}`, failOnCancel: false });
+        } catch { showToast('Could not open trip sheet', 'error'); }
+      }}>
+        <Text style={styles.returnButtonText}>{t('trips.tripSheet')}</Text>
+      </Pressable>
+      {shipment.status === 'delivered' && (
+        <Pressable style={styles.returnButton} onPress={event => { event.stopPropagation(); void findReturnLoads(); }} disabled={loadingReturn}>
+          {loadingReturn ? <ActivityIndicator size="small" color="#D95C14" /> : <Text style={styles.returnButtonText}>{t('trips.findReturnLoads')}</Text>}
+        </Pressable>
+      )}
+      {returnLoads && (
+        <View style={styles.returnList}>
+          {returnLoads.length === 0 ? <Text style={styles.route}>{t('trips.noReturnLoads')}</Text> : returnLoads.map(load => (
+            <Pressable key={load.id} style={styles.returnItem} onPress={event => { event.stopPropagation(); void takeReturnLoad(load.id); }} disabled={acceptingId !== null}>
+              <View><Text style={styles.trackingId}>{load.from} → {load.to}</Text><Text style={styles.route}>{t('trips.returnLoadDistance', { distance: load.pickupDistanceKm, weight: load.weightKg })}</Text></View>
+              {acceptingId === load.id ? <ActivityIndicator size="small" color="#D95C14" /> : <Text style={styles.returnButtonText}>{t('trips.acceptReturnLoad')}</Text>}
+            </Pressable>
+          ))}
+        </View>
+      )}
     </Pressable>
   );
 };
@@ -124,9 +174,9 @@ const TripsScreen = () => {
 
   const renderItem = useCallback(
     ({ item }: { item: Shipment }) => (
-      <TripRow shipment={item} onChat={onChat} />
+      <TripRow shipment={item} onChat={onChat} onAccepted={() => { void refetch(); }} />
     ),
-    [onChat],
+    [onChat, refetch],
   );
 
   return (
@@ -220,4 +270,8 @@ const styles = StyleSheet.create({
     fontFamily: FONTS.BOLD_PRIMARY,
     color: '#2563EB',
   },
+  returnButton: { paddingVertical: 10, alignItems: 'center', borderTopWidth: StyleSheet.hairlineWidth, borderColor: '#E5E7EB' },
+  returnButtonText: { fontSize: 12, fontFamily: FONTS.BOLD_PRIMARY, color: '#D95C14' },
+  returnList: { gap: 6 },
+  returnItem: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', paddingVertical: 8, borderTopWidth: StyleSheet.hairlineWidth, borderColor: '#E5E7EB' },
 });

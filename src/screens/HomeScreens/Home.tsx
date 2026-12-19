@@ -24,7 +24,6 @@ import {
 } from 'react-native';
 import { useNavigation } from '@react-navigation/native';
 import { NativeStackNavigationProp } from '@react-navigation/native-stack';
-import { useSharedValue, useAnimatedScrollHandler } from 'react-native-reanimated';
 import { useMyShipments, useMyShipmentHistory } from '@features/shipments/hooks';
 import { useUnreadNotificationCount } from '@features/notifications/hooks';
 import { useVehicleConfigs, useServiceAreas } from '@features/settings/hooks';
@@ -110,7 +109,7 @@ type HomeScreenProp = NativeStackNavigationProp<RootStackParamList, 'Home'>;
 
 const HomeScreen: React.FC = () => {
     const navigation = useNavigation<HomeScreenProp>();
-    const { colors: BRAND, fonts: FONTS } = useAppTheme();
+    const { colors: BRAND, fonts: FONTS, isDark } = useAppTheme();
     const { t } = useTranslation();
     const COLORS = useMemo(() => makeHomeColors(BRAND), [BRAND]);
     const STATUS_CONFIG = useMemo(() => makeStatusConfig(COLORS, t), [COLORS, t]);
@@ -204,10 +203,6 @@ const HomeScreen: React.FC = () => {
         await Promise.all([refetchShipments(), refetchUnreadCount(), refetchVehicleConfigs(), refetchServiceAreas(), refetchHistory()]);
     }, [refetchShipments, refetchUnreadCount, refetchVehicleConfigs, refetchServiceAreas, refetchHistory]);
 
-    const vehicleScrollX = useSharedValue(0);
-    const vehicleScrollHandler = useAnimatedScrollHandler({
-        onScroll: (e) => { vehicleScrollX.value = e.contentOffset.x; },
-    });
 
     const goBookVehicle = (vehicleName: string) => {
         (navigation as any).navigate('AddOrder', { prefill: { vehicleType: vehicleName.toLowerCase() } });
@@ -247,7 +242,7 @@ const HomeScreen: React.FC = () => {
     if (initialLoading) {
         return (
             <View style={styles.container}>
-                <StatusBar barStyle="light-content" backgroundColor={COLORS.gradientEnd} />
+                <StatusBar barStyle={isDark ? 'light-content' : 'dark-content'} backgroundColor={COLORS.card} />
                 <SkeletonDashboard />
             </View>
         );
@@ -255,7 +250,7 @@ const HomeScreen: React.FC = () => {
 
     return (
         <View style={styles.container}>
-            <StatusBar barStyle="light-content" backgroundColor={COLORS.gradientEnd} />
+            <StatusBar barStyle={isDark ? 'light-content' : 'dark-content'} backgroundColor={COLORS.card} />
             <ScrollView
                 showsVerticalScrollIndicator={false}
                 refreshControl={
@@ -279,6 +274,15 @@ const HomeScreen: React.FC = () => {
                     fadeAnim={fadeAnim}
                     headerScale={headerScale}
                     bellShake={bellShake}
+                />
+
+                <QuickVehicleSelector
+                    vehicles={activeVehicleConfigs}
+                    onSelect={openVehicleDetails}
+                    onViewAll={openAllVehicles}
+                    onBookParcels={() => (navigation as any).navigate('AddOrder', { prefill: { category: 'PARCEL' } })}
+                    colors={COLORS}
+                    fonts={FONTS}
                 />
 
                 {}
@@ -317,33 +321,17 @@ const HomeScreen: React.FC = () => {
                     {isNewCustomer && (
                         <Pressable style={styles.firstBookingCard} onPress={() => (navigation as any).navigate('AddOrder')}>
                             {}
-                            <FadeImage
-                                uri="https://upload.wikimedia.org/wikipedia/commons/thumb/2/24/A_Courier_Delivering_a_Parcel.jpg/960px-A_Courier_Delivering_a_Parcel.jpg"
-                                style={StyleSheet.absoluteFill}
-                                placeholderColor={COLORS.primaryDark}
-                            />
-                            <View style={styles.firstBookingScrim} />
                             <View style={styles.firstBookingIconWrap}>
-                                <PackagePlus size={22} color="#fff" />
+                                <PackagePlus size={22} color={COLORS.primary} />
                             </View>
                             <View style={{ flex: 1 }}>
                                 <Text style={styles.firstBookingTitle}>{t('home.startFirstDelivery')}</Text>
                                 <Text style={styles.firstBookingSub}>{t('home.pickVehicleHint')}</Text>
                             </View>
-                            <ArrowRight size={18} color="#fff" />
+                            <ArrowRight size={18} color={COLORS.textSecondary} />
                         </Pressable>
                     )}
                 </View>
-
-                <QuickVehicleSelector
-                    vehicles={activeVehicleConfigs}
-                    scrollX={vehicleScrollX}
-                    onScroll={vehicleScrollHandler}
-                    onSelect={openVehicleDetails}
-                    onViewAll={openAllVehicles}
-                    colors={COLORS}
-                    fonts={FONTS}
-                />
 
                 {recentDeliveredTrips.length > 0 && (
                     <RecentTrips
@@ -541,15 +529,16 @@ const makeStyles = (COLORS: HomeColors, FONTS: ReturnType<typeof useAppTheme>['f
     mainContent: { paddingHorizontal: SPACING.xl },
     firstBookingCard: {
         flexDirection: 'row', alignItems: 'center', gap: 12,
-        backgroundColor: COLORS.primaryDark, borderRadius: 18, padding: 16, marginTop: SPACING.l, marginBottom: SPACING.l,
+        backgroundColor: COLORS.card, borderRadius: 18, padding: 16, marginTop: SPACING.l, marginBottom: SPACING.l,
+        borderWidth: 1, borderColor: COLORS.border,
         overflow: 'hidden', position: 'relative',
     },
     
     
     firstBookingScrim: { ...StyleSheet.absoluteFillObject, backgroundColor: 'rgba(0,0,0,0.45)' },
-    firstBookingIconWrap: { width: 44, height: 44, borderRadius: 12, backgroundColor: 'rgba(255,255,255,0.2)', alignItems: 'center', justifyContent: 'center' },
-    firstBookingTitle: { fontSize: 14, fontFamily: FONTS.BOLD_PRIMARY, color: '#fff' },
-    firstBookingSub: { fontSize: 11, fontFamily: FONTS.PRIMARY, color: 'rgba(255,255,255,0.85)', marginTop: 2 },
+    firstBookingIconWrap: { width: 44, height: 44, borderRadius: 12, backgroundColor: COLORS.primaryLight, alignItems: 'center', justifyContent: 'center' },
+    firstBookingTitle: { fontSize: 14, fontFamily: FONTS.BOLD_PRIMARY, color: COLORS.textPrimary },
+    firstBookingSub: { fontSize: 11, fontFamily: FONTS.PRIMARY, color: COLORS.textSecondary, marginTop: 2 },
     sectionHeader: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', marginBottom: 16 },
     sectionTitle: { fontSize: 18, fontFamily: FONTS.BOLD_PRIMARY, color: COLORS.textPrimary, letterSpacing: 0.3 },
     sectionContainer: { marginBottom: SPACING.xxl + 4 },

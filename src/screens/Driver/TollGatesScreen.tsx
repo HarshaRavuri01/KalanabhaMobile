@@ -15,6 +15,7 @@ import { useAppTheme } from '@theme/ThemeContext';
 import { NearbyPoiMap } from '@components/NearbyPoiMap';
 import { useNearbyTollGates } from '@features/maps/hooks';
 import { useLogFuelExpense } from '@features/fuelExpenses/hooks';
+import { TripExpenseSelector } from '@features/fuelExpenses/TripExpenseSelector';
 import { ensureLocationPermission } from '@utils/locationPermission';
 import type { TollGate } from '@features/maps/types';
 import AppTextInput from '../../components/ui/AppTextInput';
@@ -167,6 +168,7 @@ const LogTollForm = ({
 }) => {
   const { t } = useTranslation();
   const [amount, setAmount] = useState('');
+  const [shipmentId, setShipmentId] = useState<string | undefined>();
   const { mutate, isPending } = useLogFuelExpense();
 
   const handleSubmit = () => {
@@ -182,6 +184,7 @@ const LogTollForm = ({
         lat: tollGate.lat,
         lng: tollGate.lng,
         amount: amountNum,
+        shipmentId,
       },
       {
         onSuccess: () => {
@@ -208,6 +211,7 @@ const LogTollForm = ({
         placeholder={t('tollGates.amountPaidPlaceholder')}
       />
 
+      <TripExpenseSelector selectedId={shipmentId} onChange={setShipmentId} />
       <View style={styles.formActions}>
         <Pressable style={styles.cancelBtn} onPress={onDone}>
           <Text style={styles.cancelBtnText}>{t('common.cancel')}</Text>

@@ -1,178 +1,78 @@
-
-
-
-
 import React from 'react';
-import { View, Text, StyleSheet, Pressable, Dimensions } from 'react-native';
-import Reanimated, { useAnimatedStyle, interpolate, Extrapolate, type SharedValue } from 'react-native-reanimated';
-import { ArrowRight } from 'lucide-react-native';
+import { View, Text, StyleSheet, Pressable, Image } from 'react-native';
+import { ArrowUpRight, Grid2X2 } from 'lucide-react-native';
 import { useTranslation } from 'react-i18next';
 import type { VehicleConfig } from '@features/settings/types';
 import VehicleVisual from '@components/VehicleVisual';
 import { HomeColors, HomeFonts, SPACING } from './theme';
 
-const { width: SCREEN_WIDTH } = Dimensions.get('window');
-export const VEHICLE_CARD_WIDTH = SCREEN_WIDTH * 0.72;
-export const VEHICLE_CARD_GAP = SPACING.m;
-
-const HEAVY_CARGO_THRESHOLD_KG = 10_000;
-
-type VehicleCardProps = {
-    vehicle: VehicleConfig;
-    index: number;
-    isFirst: boolean;
-    badge: string | null;
-    cardWidth: number;
-    cardStep: number;
-    scrollX: SharedValue<number>;
-    styles: ReturnType<typeof makeStyles>;
-    colors: HomeColors;
-    onPress: () => void;
-};
-
-const VehicleCard: React.FC<VehicleCardProps> = ({ vehicle, index, isFirst, badge, cardWidth, cardStep, scrollX, styles, colors: COLORS, onPress }) => {
-    const { t } = useTranslation();
-    const animatedStyle = useAnimatedStyle(() => {
-        const center = index * cardStep;
-        const scale = interpolate(scrollX.value, [center - cardStep, center, center + cardStep], [0.92, 1, 0.92], Extrapolate.CLAMP);
-        const opacity = interpolate(scrollX.value, [center - cardStep, center, center + cardStep], [0.7, 1, 0.7], Extrapolate.CLAMP);
-        return { transform: [{ scale }], opacity };
-    });
-
-    return (
-        <Reanimated.View style={[{ width: cardWidth }, animatedStyle]}>
-            <Pressable style={[styles.vehicleCard, isFirst && styles.vehicleCardFeatured]} onPress={onPress}>
-                {}
-                <View style={styles.bannerWrap}>
-                    <VehicleVisual
-                        vehicle={vehicle}
-                        size={64}
-                        width="100%"
-                        height="100%"
-                        borderRadius={0}
-                        iconSize={40}
-                        backgroundColor={COLORS.primaryLight}
-                        iconColor={COLORS.primary}
-                    />
-                    {badge && (
-                        <View style={styles.vehicleFastestTag}>
-                            <Text style={styles.vehicleFastestTagText}>{badge}</Text>
-                        </View>
-                    )}
-                </View>
-
-                <View style={styles.vehicleCardBody}>
-                    <Text style={styles.vehicleLabel}>{vehicle.name}</Text>
-                    <Text style={styles.vehicleDesc}>
-                        {t('home.upToKg', { weight: vehicle.maxWeight })}
-                        {vehicle.specialConditions.length > 0 ? ` · ${vehicle.specialConditions.join(', ')}` : ''}
-                    </Text>
-                    <View style={styles.vehicleFareRow}>
-                        <View>
-                            <Text style={styles.vehicleFareLabel}>{t('home.startingFare')}</Text>
-                            <Text style={styles.vehicleFareValue}>{t('home.fromPrice', { price: Math.round(vehicle.baseRate) })}</Text>
-                        </View>
-                        <View style={styles.vehicleBookBtn}>
-                            <Text style={styles.vehicleBookBtnText}>{t('home.viewVehicleDetails')}</Text>
-                            <ArrowRight size={13} color="#fff" />
-                        </View>
-                    </View>
-                </View>
-            </Pressable>
-        </Reanimated.View>
-    );
-};
-
 interface Props {
     vehicles: VehicleConfig[];
-    scrollX: SharedValue<number>;
-    onScroll: (e: any) => void;
     onSelect: (vehicle: VehicleConfig) => void;
     onViewAll: () => void;
+    onBookParcels: () => void;
     colors: HomeColors;
     fonts: HomeFonts;
 }
 
-const QuickVehicleSelector: React.FC<Props> = ({ vehicles, scrollX, onScroll, onSelect, onViewAll, colors: COLORS, fonts: FONTS }) => {
-    const styles = React.useMemo(() => makeStyles(COLORS, FONTS), [COLORS, FONTS]);
+const QuickVehicleSelector: React.FC<Props> = ({ vehicles, onSelect, onViewAll, onBookParcels, colors, fonts }) => {
+    const styles = React.useMemo(() => makeStyles(colors, fonts), [colors, fonts]);
     const { t } = useTranslation();
+    if (!vehicles.length) return null;
+    const priority = (name: string) => ({ van: 0, truck: 1, bike: 2 }[name.toLowerCase()] ?? 3);
+    const featured = [...vehicles].sort((a, b) => priority(a.name) - priority(b.name));
 
-    const bestValueId = React.useMemo(() => {
-        if (vehicles.length === 0) return null;
-        return vehicles.reduce((best, v) => (v.ratePerKm < best.ratePerKm ? v : best), vehicles[0]).id;
-    }, [vehicles]);
-
-    const badgeFor = (vehicle: VehicleConfig): string | null => {
-        if (vehicle.id === bestValueId) return t('addOrder.vehicleBadgeBestValue');
-        if (vehicle.maxWeight >= HEAVY_CARGO_THRESHOLD_KG) return t('addOrder.vehicleBadgeHeavyCargo');
-        return null;
-    };
-
-    if (vehicles.length === 0) return null;
+    const renderVehicle = (vehicle: VehicleConfig, compact: boolean) => (
+        <Pressable key={vehicle.id} style={[styles.card, compact ? styles.smallCard : styles.largeCard]} onPress={() => onSelect(vehicle)} accessibilityRole="button" accessibilityLabel={`${vehicle.name}, ${t('home.upToKg', { weight: vehicle.maxWeight })}`}>
+            <View style={styles.cardText}>
+                <Text style={styles.name} numberOfLines={1}>{vehicle.name}</Text>
+                <Text style={styles.detail} numberOfLines={1}>{t('home.upToKg', { weight: vehicle.maxWeight })}</Text>
+            </View>
+            <VehicleVisual vehicle={vehicle} size={58} width="100%" height={compact ? 54 : 72} resizeMode="contain" iconSize={30} borderRadius={0} backgroundColor={colors.card} iconColor={colors.primary} />
+        </Pressable>
+    );
 
     return (
-        <View style={styles.vehicleSection}>
-            <View style={styles.vehicleSectionHeader}>
-                <View>
-                    <Text style={styles.sectionTitle}>{t('home.chooseYourVehicle')}</Text>
-                    <Text style={styles.vehicleSectionSubtitle}>{t('home.realAdminRatesHint')}</Text>
-                </View>
-                <Pressable onPress={onViewAll} hitSlop={8}>
-                    <Text style={styles.vehicleReadyText}>{t('vehicleDetails.viewAll')}</Text>
+        <View style={styles.section}>
+            <View style={styles.heading}>
+                <Text style={styles.title}>{t('home.pickAndDropServices')}</Text>
+                <Pressable onPress={onViewAll} hitSlop={10} accessibilityRole="button"><Text style={styles.viewAll}>{t('vehicleDetails.viewAll')}</Text></Pressable>
+            </View>
+            <View style={styles.row}>{featured.slice(0, 2).map(vehicle => renderVehicle(vehicle, false))}</View>
+            <View style={styles.row}>
+                {featured.slice(2, 3).map(vehicle => renderVehicle(vehicle, true))}
+                <Pressable style={[styles.card, styles.smallCard, styles.parcelCard]} onPress={onBookParcels} accessibilityRole="button" accessibilityLabel={t('addOrder.categoryParcelTitle')}>
+                    <View style={styles.cardText}>
+                        <Text style={styles.name} numberOfLines={1}>{t('home.parcels')}</Text>
+                        <Text style={styles.detail} numberOfLines={1}>{t('home.parcelsHint')}</Text>
+                    </View>
+                    <Image source={require('../../../../assets/images/home/category-package.png')} style={styles.parcelImage} resizeMode="contain" />
+                </Pressable>
+                <Pressable style={[styles.card, styles.smallCard, styles.moreCard]} onPress={onViewAll} accessibilityRole="button" accessibilityLabel={t('home.moreServices')}>
+                    <Text style={styles.name}>{t('home.moreServices')}</Text>
+                    <View style={styles.moreIcon}><Grid2X2 color={colors.primary} size={22} /><ArrowUpRight color={colors.primary} size={14} /></View>
                 </Pressable>
             </View>
-            <Reanimated.ScrollView
-                horizontal
-                showsHorizontalScrollIndicator={false}
-                snapToInterval={VEHICLE_CARD_WIDTH + VEHICLE_CARD_GAP}
-                decelerationRate="fast"
-                onScroll={onScroll}
-                scrollEventThrottle={16}
-                contentContainerStyle={{ paddingHorizontal: SPACING.xl, gap: VEHICLE_CARD_GAP }}
-            >
-                {vehicles.map((v, index) => (
-                    <VehicleCard
-                        key={v.id}
-                        vehicle={v}
-                        index={index}
-                        isFirst={index === 0}
-                        badge={badgeFor(v)}
-                        cardWidth={VEHICLE_CARD_WIDTH}
-                        cardStep={VEHICLE_CARD_WIDTH + VEHICLE_CARD_GAP}
-                        scrollX={scrollX}
-                        styles={styles}
-                        colors={COLORS}
-                        onPress={() => onSelect(v)}
-                    />
-                ))}
-            </Reanimated.ScrollView>
         </View>
     );
 };
 
 export default QuickVehicleSelector;
 
-const makeStyles = (COLORS: HomeColors, FONTS: HomeFonts) => StyleSheet.create({
-    sectionTitle: { fontSize: 18, fontFamily: FONTS.BOLD_PRIMARY, color: COLORS.textPrimary, letterSpacing: 0.3 },
-    vehicleSection: { marginBottom: SPACING.xxl + 4 },
-    vehicleSectionHeader: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'flex-start', marginBottom: SPACING.l, paddingHorizontal: SPACING.xl },
-    vehicleSectionSubtitle: { fontSize: 12, fontFamily: FONTS.PRIMARY, color: COLORS.textSecondary, marginTop: 2 },
-    vehicleReadyText: { fontSize: 11, fontFamily: FONTS.BOLD_PRIMARY, color: COLORS.primary, marginTop: 4 },
-    vehicleCard: {
-        backgroundColor: COLORS.card, borderRadius: 20, overflow: 'hidden',
-        borderWidth: 1, borderColor: COLORS.border,
-        shadowColor: COLORS.primary, shadowOffset: { width: 0, height: 6 }, shadowOpacity: 0.08, shadowRadius: 14, elevation: 4,
-    },
-    vehicleCardFeatured: { borderColor: COLORS.primary },
-    bannerWrap: { width: '100%', height: 132, position: 'relative' },
-    vehicleFastestTag: { position: 'absolute', top: 0, right: 0, backgroundColor: COLORS.primary, paddingHorizontal: 10, paddingVertical: 5, borderBottomLeftRadius: 10 },
-    vehicleFastestTagText: { color: '#fff', fontSize: 9, fontFamily: FONTS.BOLD_PRIMARY, letterSpacing: 0.3 },
-    vehicleCardBody: { padding: 16 },
-    vehicleLabel: { fontSize: 17, fontFamily: FONTS.BOLD_PRIMARY, color: COLORS.textPrimary, marginBottom: 8 },
-    vehicleDesc: { fontSize: 12, fontFamily: FONTS.PRIMARY, color: COLORS.textSecondary, marginBottom: 14, lineHeight: 17 },
-    vehicleFareRow: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' },
-    vehicleFareLabel: { fontSize: 10, fontFamily: FONTS.PRIMARY, color: COLORS.textLight },
-    vehicleFareValue: { fontSize: 15, fontFamily: FONTS.BOLD_PRIMARY, color: COLORS.textPrimary },
-    vehicleBookBtn: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 6, backgroundColor: COLORS.primary, borderRadius: 12, paddingHorizontal: 16, paddingVertical: 10 },
-    vehicleBookBtnText: { color: '#fff', fontSize: 12, fontFamily: FONTS.BOLD_PRIMARY },
+const makeStyles = (C: HomeColors, F: HomeFonts) => StyleSheet.create({
+    section: { marginHorizontal: SPACING.xl, marginTop: SPACING.l, marginBottom: SPACING.xxl, padding: 12, backgroundColor: C.background, borderRadius: 20 },
+    heading: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', gap: 8, marginBottom: 12 },
+    title: { flex: 1, fontSize: 16, fontFamily: F.SEMI_BOLD_PRIMARY, color: C.textPrimary },
+    viewAll: { fontSize: 12, fontFamily: F.MEDIUM_PRIMARY, color: C.textSecondary },
+    row: { flexDirection: 'row', gap: 8, marginBottom: 8 },
+    card: { backgroundColor: C.card, borderRadius: 16, borderWidth: 1, borderColor: C.border, overflow: 'hidden', justifyContent: 'space-between' },
+    largeCard: { flex: 1, minWidth: 0, minHeight: 146 },
+    smallCard: { flex: 1, minWidth: 0, minHeight: 118 },
+    cardText: { paddingTop: 12, paddingHorizontal: 12 },
+    name: { color: C.textPrimary, fontFamily: F.SEMI_BOLD_PRIMARY, fontSize: 13 },
+    detail: { color: C.textSecondary, fontFamily: F.PRIMARY, fontSize: 10, marginTop: 3 },
+    moreCard: { padding: 12 },
+    moreIcon: { flexDirection: 'row', alignItems: 'flex-end', gap: 3, paddingBottom: 8 },
+    parcelCard: { position: 'relative' },
+    parcelImage: { width: '80%', height: 61, alignSelf: 'flex-end', marginRight: -3, marginBottom: -3 },
 });

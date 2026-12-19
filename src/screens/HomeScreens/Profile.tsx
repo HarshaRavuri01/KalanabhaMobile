@@ -5,6 +5,7 @@ import {
     StyleSheet,
     TouchableOpacity,
     ScrollView,
+    StatusBar,
 } from 'react-native';
 import Animated, { useSharedValue, useAnimatedStyle, withTiming, Easing } from 'react-native-reanimated';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
@@ -25,7 +26,6 @@ import { useUpdateProfile } from '@hooks/useUpdateProfile';
 import { useMyShipmentHistory } from '@features/shipments/hooks';
 import { useAuthStore } from '@features/store/authStore';
 import { useNavigation } from '@react-navigation/native';
-import LinearGradient from 'react-native-linear-gradient';
 import { useTabBarContentPadding } from '../navigation/useTabBarStyle';
 import AppTextInput from '../../components/ui/AppTextInput';
 import AppButton from '../../components/ui/AppButton';
@@ -46,7 +46,7 @@ const initialsFor = (label: string) =>
     label.trim().split(/\s+/).filter(Boolean).map((p) => p[0]).slice(0, 2).join('').toUpperCase() || '?';
 
 const ProfileScreen = () => {
-    const { colors, fonts } = useAppTheme();
+    const { colors, fonts, isDark } = useAppTheme();
     const insets = useSafeAreaInsets();
     const styles = useMemo(() => makeStyles(colors, fonts, insets), [colors, fonts, insets]);
     const { t, i18n } = useTranslation();
@@ -128,10 +128,9 @@ const ProfileScreen = () => {
 
     return (
         <View style={styles.root}>
-            <LinearGradient
-                colors={[colors.PRIMARY_DARK, colors.PRIMARY]}
-                style={styles.header}
-            >
+            <StatusBar barStyle={isDark ? 'light-content' : 'dark-content'} backgroundColor={colors.BACKGROUND} />
+            <ScrollView showsVerticalScrollIndicator={false} contentContainerStyle={{ paddingBottom: tabBarPadding }}>
+            <View style={styles.header}>
                 <Animated.View style={entranceStyle}>
                     <Text style={styles.title}>{t('profile.title')}</Text>
 
@@ -144,16 +143,13 @@ const ProfileScreen = () => {
                             <Text style={styles.phone}>{user?.phone || t('profile.addPhonePlaceholder')}</Text>
                         </View>
                         <TouchableOpacity onPress={() => setEditVisible(true)} activeOpacity={0.85}>
-                            <LinearGradient
-                                colors={['#fff', 'rgba(255,255,255,0.8)']}
-                                style={styles.editButton}
-                            >
+                            <View style={styles.editButton}>
                                 <Text style={styles.editText}>{t('common.edit')}</Text>
-                            </LinearGradient>
+                            </View>
                         </TouchableOpacity>
                     </View>
                 </Animated.View>
-            </LinearGradient>
+            </View>
 
             <Animated.View style={[styles.statsContainer, entranceStyle]}>
                 <TouchableOpacity
@@ -174,11 +170,7 @@ const ProfileScreen = () => {
                 </TouchableOpacity>
             </Animated.View>
 
-            <ScrollView
-                style={styles.menuScroll}
-                contentContainerStyle={{ paddingBottom: tabBarPadding }}
-                showsVerticalScrollIndicator={false}
-            >
+            <View style={styles.menuScroll}>
                 {sections.map((section) => (
                     <View key={section.label} style={styles.sectionBlock}>
                         <Text style={styles.sectionLabel}>{section.label}</Text>
@@ -219,6 +211,7 @@ const ProfileScreen = () => {
                     <LogOut color={colors.ERROR} size={RF(18)} />
                     <Text style={styles.logoutLabel}>{t('common.logout')}</Text>
                 </TouchableOpacity>
+            </View>
             </ScrollView>
 
             <EditProfileModal visible={editVisible} onClose={() => setEditVisible(false)} />
@@ -319,18 +312,16 @@ const makeStyles = (
         backgroundColor: colors.BACKGROUND,
     },
     header: {
-        borderBottomLeftRadius: W(24),
-        borderBottomRightRadius: W(24),
         paddingHorizontal: W(20),
-        paddingTop: insets.top + H(16),
-        paddingBottom: H(24),
+        paddingTop: insets.top + H(14),
+        paddingBottom: H(8),
     },
     title: {
-        color: '#fff',
-        fontSize: RF(22),
+        color: colors.TEXT_PRIMARY,
+        fontSize: RF(24),
         fontFamily: fonts.SEMI_BOLD_PRIMARY,
         marginBottom: H(20),
-        textAlign: 'center',
+        textAlign: 'left',
     },
     profileRow: {
         flexDirection: 'row',
@@ -341,14 +332,13 @@ const makeStyles = (
         height: W(70),
         borderRadius: W(35),
         marginRight: W(16),
-        borderWidth: 3,
-        borderColor: 'rgba(255,255,255,0.3)',
-        backgroundColor: 'rgba(255,255,255,0.22)',
+        borderWidth: 0,
+        backgroundColor: colors.PRIMARY_LIGHT,
         alignItems: 'center',
         justifyContent: 'center',
     },
     avatarText: {
-        color: '#fff',
+        color: colors.PRIMARY,
         fontSize: RF(24),
         fontFamily: fonts.BOLD_PRIMARY,
     },
@@ -357,13 +347,13 @@ const makeStyles = (
     },
     name: {
         fontSize: RF(18),
-        color: '#fff',
+        color: colors.TEXT_PRIMARY,
         fontFamily: fonts.BOLD_PRIMARY,
         marginBottom: H(2),
     },
     phone: {
         fontSize: RF(14),
-        color: 'rgba(255,255,255,0.8)',
+        color: colors.TEXT_SECONDARY,
         fontFamily: fonts.PRIMARY,
     },
     editButton: {
@@ -371,6 +361,9 @@ const makeStyles = (
         paddingHorizontal: W(20),
         borderRadius: W(12),
         alignItems: 'center',
+        backgroundColor: colors.SURFACE,
+        borderWidth: 1,
+        borderColor: colors.BORDER,
     },
     editText: {
         color: colors.TEXT_PRIMARY,
@@ -387,16 +380,16 @@ const makeStyles = (
     statCard: {
         flex: 1,
         backgroundColor: colors.SURFACE,
-        marginHorizontal: W(8),
+        marginHorizontal: W(4),
         borderRadius: W(16),
         paddingVertical: H(20),
         paddingHorizontal: W(16),
         alignItems: 'center',
         shadowColor: '#000',
         shadowOffset: { width: 0, height: 2 },
-        shadowOpacity: 0.08,
-        shadowRadius: 8,
-        elevation: 3,
+        shadowOpacity: 0.03,
+        shadowRadius: 4,
+        elevation: 0,
     },
     statTitle: {
         color: colors.TEXT_SECONDARY,
@@ -430,9 +423,9 @@ const makeStyles = (
         borderRadius: W(16),
         shadowColor: '#000',
         shadowOffset: { width: 0, height: 1 },
-        shadowOpacity: 0.05,
+        shadowOpacity: 0.02,
         shadowRadius: 4,
-        elevation: 2,
+        elevation: 0,
         overflow: 'hidden',
     },
     menuItem: {

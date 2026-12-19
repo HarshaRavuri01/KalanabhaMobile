@@ -1,16 +1,19 @@
 import { apiClient } from '@api/client';
 import type { ApiSuccessResponse } from '@api/types';
 import type { AuthTokens, LoginPayload, RefreshPayload, RegisterPayload } from '../types';
+import { trackEvent } from '@services/analytics';
 
 
 
 export const login = async (payload: LoginPayload): Promise<AuthTokens> => {
     const { data } = await apiClient.post<ApiSuccessResponse<AuthTokens>>('/auth/login', payload);
+    trackEvent('login_completed');
     return data.data;
 };
 
 export const register = async (payload: RegisterPayload): Promise<AuthTokens> => {
     const { data } = await apiClient.post<ApiSuccessResponse<AuthTokens>>('/auth/register', payload);
+    trackEvent('signup_completed');
     return data.data;
 };
 
@@ -45,5 +48,6 @@ export const requestLoginOtp = async (email: string): Promise<void> => {
 
 export const verifyLoginOtp = async (email: string, code: string): Promise<AuthTokens> => {
     const { data } = await apiClient.post<ApiSuccessResponse<AuthTokens>>('/auth/login-otp/verify', { email, code });
+    trackEvent('login_completed');
     return data.data;
 };

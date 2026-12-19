@@ -1,6 +1,11 @@
 import { apiClient } from '@api/client';
 import type { ApiSuccessResponse } from '@api/types';
-import type { PaymentOrder, RazorpayCheckoutSuccess } from './types';
+import type { PaymentOrder, PaymentSummary, RazorpayCheckoutSuccess } from './types';
+
+export const getPaymentSummary = async (shipmentId: string): Promise<PaymentSummary> => {
+    const { data } = await apiClient.get<ApiSuccessResponse<PaymentSummary>>(`/payments/shipments/${shipmentId}`);
+    return data.data;
+};
 
 export const createPaymentOrder = async (shipmentId: string): Promise<PaymentOrder> => {
     const { data } = await apiClient.post<ApiSuccessResponse<PaymentOrder>>('/payments/orders', { shipmentId });

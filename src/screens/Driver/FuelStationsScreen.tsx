@@ -23,6 +23,7 @@ import { useAppTheme } from '@theme/ThemeContext';
 import { NearbyPoiMap } from '@components/NearbyPoiMap';
 import { useNearbyFuelStations } from '@features/maps/hooks';
 import { useLogFuelExpense } from '@features/fuelExpenses/hooks';
+import { TripExpenseSelector } from '@features/fuelExpenses/TripExpenseSelector';
 import { ensureLocationPermission } from '@utils/locationPermission';
 import type { FuelStation } from '@features/maps/types';
 import AppTextInput from '../../components/ui/AppTextInput';
@@ -179,6 +180,7 @@ const LogFuelForm = ({
   const { t } = useTranslation();
   const [amount, setAmount] = useState('');
   const [litres, setLitres] = useState('');
+  const [shipmentId, setShipmentId] = useState<string | undefined>();
   const { mutate, isPending } = useLogFuelExpense();
 
   const handleSubmit = () => {
@@ -194,6 +196,7 @@ const LogFuelForm = ({
         lng: station.lng,
         amount: amountNum,
         litres: litres ? Number(litres) : undefined,
+        shipmentId,
       },
       {
         onSuccess: () => {
@@ -227,6 +230,7 @@ const LogFuelForm = ({
         placeholder={t('fuelStations.litresPlaceholder')}
       />
 
+      <TripExpenseSelector selectedId={shipmentId} onChange={setShipmentId} />
       <View style={styles.formActions}>
         <Pressable style={styles.cancelBtn} onPress={onDone}>
           <Text style={styles.cancelBtnText}>{t('common.cancel')}</Text>

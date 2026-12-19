@@ -7,6 +7,7 @@ import { ApiError } from '@api/types';
 export interface FareEstimate {
     loading: boolean;
     price: number | null;
+    minimumPrice: number | null;
     distanceKm: number | null;
     pickup: { lat: number; lng: number } | null;
     drop: { lat: number; lng: number } | null;
@@ -22,6 +23,7 @@ export interface FareEstimate {
 const IDLE: FareEstimate = {
     loading: false,
     price: null,
+    minimumPrice: null,
     distanceKm: null,
     pickup: null,
     drop: null,
@@ -116,6 +118,7 @@ export const useFareEstimate = (
                 setEstimate({
                     loading: false,
                     price: quote.price,
+                    minimumPrice: quote.minimumPrice,
                     distanceKm: quote.distanceKm,
                     pickup,
                     drop,

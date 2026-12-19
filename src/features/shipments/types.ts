@@ -128,7 +128,7 @@ export interface BackendShipment {
     
     
     
-    paymentStatus: 'PENDING' | 'PAID' | 'FAILED' | 'REFUNDED';
+    paymentStatus: 'PENDING' | 'PARTIALLY_PAID' | 'PAID' | 'FAILED' | 'REFUNDED';
 
     
     promoCode: string | null;
@@ -226,6 +226,7 @@ export interface QuoteShipmentPayload {
 
 export interface ShipmentQuote {
     price: number;
+    minimumPrice: number;
     distanceKm: number;
     helperCost: number;
     serviceSurcharge: number;

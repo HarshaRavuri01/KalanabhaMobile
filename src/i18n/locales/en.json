@@ -96,6 +96,10 @@
     "tamil": "தமிழ் (Tamil)"
   },
   "home": {
+    "pickAndDropServices": "Pick & Drop Services",
+    "moreServices": "More services",
+    "parcels": "Parcels",
+    "parcelsHint": "Documents & goods",
     "goodMorning": "Good Morning",
     "goodAfternoon": "Good Afternoon",
     "goodEvening": "Good Evening",
@@ -710,7 +714,14 @@
     "yourTrips": "Your Trips",
     "chatWithCustomer": "Chat with Customer",
     "noTripsYet": "No trips yet",
-    "acceptedShowHere": "Accepted deliveries will show up here."
+    "acceptedShowHere": "Accepted deliveries will show up here.",
+    "tripSheet": "Trip sheet",
+    "findReturnLoads": "Find return loads near this drop",
+    "noReturnLoads": "No suitable loads available right now",
+    "returnLoadAccepted": "Return load accepted",
+    "returnLoadUnavailable": "This load is no longer available",
+    "returnLoadDistance": "{{distance}} km from drop · {{weight}} kg",
+    "acceptReturnLoad": "Accept"
   },
   "earnings": {
     "title": "Earnings",
@@ -756,6 +767,7 @@
     "gallery": "Gallery"
   },
   "fuelStations": {
+    "attachToTrip": "Charge to current trip {{id}}",
     "unableToGetLocation": "Unable to get your current location",
     "nearbyFuelStations": "Nearby Fuel Stations",
     "findingFuelStations": "Finding fuel stations near you…",

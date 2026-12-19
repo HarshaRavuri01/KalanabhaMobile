@@ -96,6 +96,10 @@
     "tamil": "தமிழ் (Tamil)"
   },
   "home": {
+    "pickAndDropServices": "பிக்கப் & டிராப் சேவைகள்",
+    "moreServices": "மேலும் சேவைகள்",
+    "parcels": "பார்சல்கள்",
+    "parcelsHint": "ஆவணங்கள் & பொருட்கள்",
     "goodMorning": "காலை வணக்கம்",
     "goodAfternoon": "மதிய வணக்கம்",
     "goodEvening": "மாலை வணக்கம்",
@@ -710,7 +714,14 @@
     "yourTrips": "உங்கள் பயணங்கள்",
     "chatWithCustomer": "வாடிக்கையாளருடன் அரட்டையடி",
     "noTripsYet": "இன்னும் பயணங்கள் இல்லை",
-    "acceptedShowHere": "ஏற்கப்பட்ட டெலிவரிகள் இங்கே காண்பிக்கப்படும்."
+    "acceptedShowHere": "ஏற்கப்பட்ட டெலிவரிகள் இங்கே காண்பிக்கப்படும்.",
+    "tripSheet": "பயண விவரத் தாள்",
+    "findReturnLoads": "திரும்பும் வழியில் அருகிலுள்ள சரக்குகளைத் தேடு",
+    "noReturnLoads": "இப்போது பொருத்தமான சரக்கு இல்லை",
+    "returnLoadAccepted": "திரும்பும் சரக்கு ஏற்கப்பட்டது",
+    "returnLoadUnavailable": "இந்தச் சரக்கு இனி கிடைக்காது",
+    "returnLoadDistance": "இறக்குமிடத்திலிருந்து {{distance}} கி.மீ · {{weight}} கி.கி",
+    "acceptReturnLoad": "ஏற்கவும்"
   },
   "earnings": {
     "title": "வருமானம்",
@@ -756,6 +767,7 @@
     "gallery": "கேலரி"
   },
   "fuelStations": {
+    "attachToTrip": "தற்போதைய பயணம் {{id}} இல் செலவைச் சேர்க்கவும்",
     "unableToGetLocation": "உங்கள் தற்போதைய இருப்பிடத்தைப் பெற முடியவில்லை",
     "nearbyFuelStations": "அருகிலுள்ள எரிபொருள் நிலையங்கள்",
     "findingFuelStations": "உங்களுக்கு அருகில் எரிபொருள் நிலையங்களைக் கண்டறிகிறது…",

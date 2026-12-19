@@ -1,25 +1,12 @@
-
-
-
-
-
-
-
-
-
 import React, { useEffect, useState } from 'react';
-import { View, Text, StyleSheet, Pressable, TextInput, Platform, Animated, Image, Dimensions } from 'react-native';
-import LinearGradient from 'react-native-linear-gradient';
-import { MapPin, Bell, Search, QrCode, Users, MessageCircle, Zap, ChevronRight, RotateCw, ShieldCheck, Sun, Moon } from 'lucide-react-native';
+import { View, Text, StyleSheet, Pressable, TextInput, Platform, Animated } from 'react-native';
+import { MapPin, Bell, Search, QrCode, MessageCircle, ChevronRight, RotateCw, Sun, Moon } from 'lucide-react-native';
 import { useAppTheme } from '@theme/ThemeContext';
 import { useTranslation } from 'react-i18next';
 import { useAutoAddress } from '@location/useAutoAddress';
 import PlacePicker from '@components/PlacePicker';
 import type { ServiceArea } from '@features/settings/types';
 import { HomeColors, HomeFonts, SPACING } from './theme';
-
-const DELIVERY_TRUCK_HERO = require('../../../../assets/images/home/delivery-truck-hero.png');
-const IS_COMPACT_WIDTH = Dimensions.get('window').width < 360;
 
 interface Props {
     userName: string;
@@ -31,246 +18,89 @@ interface Props {
     onOpenInbox: () => void;
     onOpenNotifications: () => void;
     onOpenQrScan: () => void;
-    
-    
-    
     areas: ServiceArea[];
     colors: HomeColors;
     fonts: HomeFonts;
-    
-    
-    
-    
-    
-    
     fadeAnim: Animated.Value;
     headerScale: Animated.Value;
     bellShake: Animated.Value;
 }
 
-const HomeHeader: React.FC<Props> = ({
-    userName, notifCount, searchText, onSearchChange, onSubmitSearch,
-    onOpenProfile, onOpenInbox, onOpenNotifications, onOpenQrScan, areas,
-    colors: COLORS, fonts: FONTS, fadeAnim, headerScale, bellShake,
-}) => {
-    const styles = React.useMemo(() => makeStyles(COLORS, FONTS), [COLORS, FONTS]);
+const HomeHeader: React.FC<Props> = ({ userName, notifCount, searchText, onSearchChange, onSubmitSearch, onOpenProfile, onOpenInbox, onOpenNotifications, onOpenQrScan, areas, colors: C, fonts: F, fadeAnim, headerScale }) => {
+    const styles = React.useMemo(() => makeStyles(C, F), [C, F]);
     const { t } = useTranslation();
+    const { isDark, toggleTheme } = useAppTheme();
     const { getAddress } = useAutoAddress();
     const [address, setAddress] = useState<string | null>(null);
     const [locating, setLocating] = useState(true);
-    const [locationFailed, setLocationFailed] = useState(false);
-    
-    
-    
-    
     const [selectedArea, setSelectedArea] = useState<ServiceArea | null>(null);
 
-    const fetchLocation = React.useCallback(() => {
-        setLocating(true);
-        setLocationFailed(false);
-        const timeout = setTimeout(() => {
-            
-            
-            
-            setLocating((current) => {
-                if (current) setLocationFailed(true);
-                return false;
-            });
-        }, 12000);
-        getAddress((addr) => {
+    useEffect(() => {
+        let active = true;
+        const timeout = setTimeout(() => { if (active) setLocating(false); }, 12000);
+        getAddress(addr => {
+            if (!active) return;
             clearTimeout(timeout);
             setAddress(addr);
             setLocating(false);
         });
-    }, [getAddress]);
-
-    useEffect(() => {
-        fetchLocation();
-        
+        return () => { active = false; clearTimeout(timeout); };
+        // The address is requested once when the header mounts.
+        // eslint-disable-next-line react-hooks/exhaustive-deps
     }, []);
 
-    const getGreeting = () => {
-        const hour = new Date().getHours();
-        if (hour < 12) return t('home.goodMorning');
-        if (hour < 17) return t('home.goodAfternoon');
-        return t('home.goodEvening');
-    };
-
+    const hour = new Date().getHours();
+    const greeting = t(hour < 12 ? 'home.goodMorning' : hour < 17 ? 'home.goodAfternoon' : 'home.goodEvening');
     return (
-        <Animated.View style={{ opacity: fadeAnim, transform: [{ scale: headerScale }] }}>
-            <LinearGradient colors={[COLORS.gradientStart, COLORS.gradientEnd]} style={styles.header}>
-                <View style={styles.deco1} />
-                <View style={styles.deco2} />
-                <View style={styles.brandRow}>
-                    <View style={styles.brandLeft}>
-                        <View style={styles.brandMark}>
-                            <Text style={styles.brandMarkText}>K</Text>
-                        </View>
-                        <View>
-                            <View style={styles.brandNameRow}>
-                                <Text style={styles.brandName}>Kalanabha</Text>
-                                <View style={styles.fleetBadge}>
-                                    <Text style={styles.fleetBadgeText}>{t('home.fleet')}</Text>
-                                </View>
-                            </View>
-                            <Text style={styles.brandSubtitle}>{t('tabs.home')}</Text>
-                        </View>
-                    </View>
-                    <Pressable style={styles.profileAvatar} onPress={onOpenProfile}>
-                        <Users size={18} color="#fff" />
+        <Animated.View style={[styles.header, { opacity: fadeAnim, transform: [{ scale: headerScale }] }]}>
+            <View style={styles.topRow}>
+                <Pressable onPress={onOpenProfile} style={styles.greeting} accessibilityRole="button" accessibilityLabel={t('tabs.profile')}>
+                    <Text style={styles.name} numberOfLines={1}>{greeting}, {userName}</Text>
+                    <Text style={styles.subtitle}>{t('home.heroTitle')}</Text>
+                </Pressable>
+                <Pressable style={styles.iconButton} onPress={onOpenNotifications} accessibilityRole="button" accessibilityLabel={t('tabs.notifications')}>
+                    <Bell size={20} color={C.textPrimary} />
+                    {notifCount > 0 && <View style={styles.badge} />}
+                </Pressable>
+            </View>
+            <View style={styles.searchContainer}>
+                <Search size={18} color={C.textSecondary} />
+                <TextInput style={styles.searchInput} placeholder={t('home.searchPlaceholder')} placeholderTextColor={C.textSecondary} value={searchText} onChangeText={onSearchChange} onSubmitEditing={onSubmitSearch} returnKeyType="search" />
+                <Pressable style={styles.qrButton} onPress={onOpenQrScan} accessibilityRole="button" accessibilityLabel="Scan QR code"><QrCode size={19} color={C.textPrimary} /></Pressable>
+            </View>
+            <View style={styles.bottomRow}>
+                <View style={styles.locationContainer}>
+                <PlacePicker label={t('home.tapToSetLocation')} value={selectedArea} areas={areas} onSelect={setSelectedArea} renderTrigger={({ open }) => (
+                    <Pressable style={styles.location} onPress={open}>
+                        {locating ? <RotateCw size={15} color={C.primary} /> : <MapPin size={15} color={C.primary} />}
+                        <Text style={styles.locationText} numberOfLines={1}>{selectedArea ? `${selectedArea.name}, ${selectedArea.city}` : locating ? t('home.findingLocation') : address ?? t('home.tapToSetLocation')}</Text>
+                        <ChevronRight size={15} color={C.textSecondary} />
                     </Pressable>
+                )} />
                 </View>
-
-                <View style={styles.topRow}>
-                    <PlacePicker
-                        label={t('home.tapToSetLocation')}
-                        value={selectedArea}
-                        areas={areas}
-                        onSelect={setSelectedArea}
-                        renderTrigger={({ open }) => (
-                            <Pressable style={styles.locationPill} onPress={open} disabled={locating}>
-                                {locating ? (
-                                    <RotateCw size={14} color="#F1F5F9" />
-                                ) : (
-                                    <MapPin size={16} color="#F1F5F9" />
-                                )}
-                                <Text style={styles.cityText} numberOfLines={1}>
-                                    {selectedArea
-                                        ? `${selectedArea.name}, ${selectedArea.city}`
-                                        : locating ? t('home.findingLocation') : locationFailed ? t('home.tapToSetLocation') : (address ?? t('home.tapToSetLocation'))}
-                                </Text>
-                                <ChevronRight size={16} color="#CBD5E1" />
-                            </Pressable>
-                        )}
-                    />
-
-                    <View style={styles.headerActions}>
-                        <ThemeToggleButton styles={styles} />
-
-                        <Pressable style={styles.notifBtn} onPress={onOpenInbox}>
-                            <MessageCircle size={20} color="#F1F5F9" />
-                        </Pressable>
-
-                        <Animated.View style={{
-                            transform: [{
-                                rotate: bellShake.interpolate({ inputRange: [-12, 12], outputRange: ['-12deg', '12deg'] }),
-                            }],
-                        }}>
-                            <Pressable style={styles.notifBtn} onPress={onOpenNotifications}>
-                                <Bell size={20} color="#F1F5F9" />
-                                {notifCount > 0 && (
-                                    <View style={styles.notifBadge}>
-                                        <Text style={styles.notifBadgeText}>{notifCount > 9 ? '9+' : notifCount}</Text>
-                                    </View>
-                                )}
-                            </Pressable>
-                        </Animated.View>
-                    </View>
-                </View>
-
-                <View style={styles.heroPanel}>
-                    <View style={styles.heroCopy}>
-                        <View style={styles.dispatchCaptionRow}>
-                            <Zap size={12} color={COLORS.primaryDark} />
-                            <Text style={styles.dispatchCaptionText}>{t('home.fastDispatch')}</Text>
-                            <View style={styles.dispatchCaptionDot} />
-                            <ShieldCheck size={12} color={COLORS.primaryDark} />
-                            <Text style={styles.dispatchCaptionText}>{t('home.insured')}</Text>
-                        </View>
-                        <Text style={styles.heroKicker}>{getGreeting()}, {userName}</Text>
-                        <Text style={styles.heroTitle}>{t('home.heroTitle')}</Text>
-                        <Text style={styles.heroSub}>{t('home.heroSub')}</Text>
-                    </View>
-                    <Image source={DELIVERY_TRUCK_HERO} resizeMode="contain" style={styles.heroTruck} />
-                </View>
-
-                <View style={styles.searchContainer}>
-                    <Search size={18} color={COLORS.textSecondary} />
-                    <TextInput
-                        style={styles.searchInput}
-                        placeholder={t('home.searchPlaceholder')}
-                        placeholderTextColor={COLORS.textSecondary}
-                        value={searchText}
-                        onChangeText={onSearchChange}
-                        onSubmitEditing={onSubmitSearch}
-                        returnKeyType="search"
-                    />
-                    <Pressable style={styles.qrBtn} onPress={onOpenQrScan}>
-                        <QrCode size={18} color={COLORS.primary} />
-                    </Pressable>
-                </View>
-            </LinearGradient>
+                <Pressable style={styles.smallButton} onPress={onOpenInbox} accessibilityRole="button" accessibilityLabel="Messages"><MessageCircle size={19} color={C.textPrimary} /></Pressable>
+                <Pressable style={styles.smallButton} onPress={toggleTheme} accessibilityRole="button" accessibilityLabel={isDark ? 'Switch to light theme' : 'Switch to dark theme'}>{isDark ? <Sun size={19} color={C.textPrimary} /> : <Moon size={19} color={C.textPrimary} />}</Pressable>
+            </View>
         </Animated.View>
     );
 };
 
 export default HomeHeader;
 
-// Manual light/dark override — see ThemeContext.toggleTheme. Local to
-// HomeHeader (not threaded through Props) since it reads/writes the
-// theme directly via context, same pattern as any other screen that
-// needs isDark without the parent having to plumb it through.
-const ThemeToggleButton: React.FC<{ styles: ReturnType<typeof makeStyles> }> = ({ styles }) => {
-    const { isDark, toggleTheme } = useAppTheme();
-    return (
-        <Pressable style={styles.notifBtn} onPress={toggleTheme}>
-            {isDark ? <Sun size={20} color="#F1F5F9" /> : <Moon size={20} color="#F1F5F9" />}
-        </Pressable>
-    );
-};
-
-const makeStyles = (COLORS: HomeColors, FONTS: HomeFonts) => StyleSheet.create({
-    header: {
-        paddingHorizontal: SPACING.xl,
-        paddingTop: Platform.OS === 'ios' ? 60 : 50,
-        paddingBottom: 32,
-        position: 'relative',
-        overflow: 'hidden',
-    },
-    deco1: { position: 'absolute', top: -60, right: -40, width: 140, height: 140, borderRadius: 70, backgroundColor: 'rgba(255,255,255,0.08)' },
-    deco2: { position: 'absolute', bottom: -30, left: -30, width: 100, height: 100, borderRadius: 50, backgroundColor: 'rgba(255,255,255,0.05)' },
-    brandRow: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', marginBottom: 18 },
-    brandLeft: { flexDirection: 'row', alignItems: 'center', gap: 10 },
-    brandMark: { width: 36, height: 36, borderRadius: 10, backgroundColor: 'rgba(255,255,255,0.2)', alignItems: 'center', justifyContent: 'center', borderWidth: 1, borderColor: 'rgba(255,255,255,0.3)' },
-    brandMarkText: { color: '#fff', fontSize: 16, fontFamily: FONTS.BOLD_PRIMARY },
-    brandNameRow: { flexDirection: 'row', alignItems: 'center', gap: 6 },
-    brandName: { color: '#fff', fontSize: 15, fontFamily: FONTS.BOLD_PRIMARY },
-    fleetBadge: { backgroundColor: 'rgba(255,255,255,0.9)', paddingHorizontal: 6, paddingVertical: 2, borderRadius: 6 },
-    fleetBadgeText: { color: COLORS.primaryDark, fontSize: 9, fontFamily: FONTS.BOLD_PRIMARY, letterSpacing: 0.3 },
-    brandSubtitle: { color: 'rgba(255,255,255,0.75)', fontSize: 12, fontFamily: FONTS.PRIMARY, marginTop: 1 },
-    profileAvatar: { width: 36, height: 36, borderRadius: 18, backgroundColor: 'rgba(0,0,0,0.2)', alignItems: 'center', justifyContent: 'center', borderWidth: 1, borderColor: 'rgba(255,255,255,0.3)' },
-    heroPanel: {
-        minHeight: 172,
-        borderRadius: 28,
-        backgroundColor: 'rgba(255,255,255,0.94)',
-        borderWidth: 1,
-        borderColor: 'rgba(255,255,255,0.75)',
-        marginBottom: 18,
-        overflow: 'hidden',
-        flexDirection: 'row',
-        alignItems: 'center',
-        shadowColor: '#000',
-        shadowOffset: { width: 0, height: 12 },
-        shadowOpacity: 0.12,
-        shadowRadius: 24,
-        elevation: 10,
-    },
-    heroCopy: { flex: 1, paddingLeft: 18, paddingVertical: 18, paddingRight: 4, zIndex: 2 },
-    dispatchCaptionRow: { flexDirection: 'row', alignItems: 'center', gap: 5, marginBottom: 8, flexWrap: 'wrap' },
-    dispatchCaptionText: { color: COLORS.primaryDark, fontSize: 10, fontFamily: FONTS.BOLD_PRIMARY, letterSpacing: 0.4, textTransform: 'uppercase' },
-    dispatchCaptionDot: { width: 3, height: 3, borderRadius: 1.5, backgroundColor: COLORS.primary },
-    heroKicker: { color: COLORS.textSecondary, fontSize: 12, fontFamily: FONTS.MEDIUM_PRIMARY, marginBottom: 4 },
-    heroTitle: { color: COLORS.textPrimary, fontSize: IS_COMPACT_WIDTH ? 22 : 25, lineHeight: IS_COMPACT_WIDTH ? 27 : 30, fontFamily: FONTS.BOLD_PRIMARY },
-    heroSub: { color: COLORS.textSecondary, fontSize: 12, lineHeight: 17, fontFamily: FONTS.PRIMARY, marginTop: 8, maxWidth: 172 },
-    heroTruck: { width: IS_COMPACT_WIDTH ? 142 : 178, height: IS_COMPACT_WIDTH ? 124 : 156, marginRight: -8, alignSelf: 'flex-end' },
-    topRow: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', marginBottom: 16 },
-    locationPill: { flexDirection: 'row', alignItems: 'center', backgroundColor: 'rgba(255,255,255,0.15)', paddingHorizontal: 12, paddingVertical: 8, borderRadius: 24, gap: 6, borderWidth: 1, borderColor: 'rgba(255,255,255,0.2)', maxWidth: '68%' },
-    cityText: { color: '#F1F5F9', fontSize: 13, fontFamily: FONTS.PRIMARY, flexShrink: 1 },
-    headerActions: { flexDirection: 'row', gap: 10 },
-    notifBtn: { width: 44, height: 44, backgroundColor: 'rgba(255,255,255,0.2)', borderRadius: 14, alignItems: 'center', justifyContent: 'center', borderWidth: 1, borderColor: 'rgba(255,255,255,0.25)' },
-    notifBadge: { position: 'absolute', top: -2, right: -2, backgroundColor: COLORS.danger, borderRadius: 10, minWidth: 20, height: 20, alignItems: 'center', justifyContent: 'center', borderWidth: 2, borderColor: COLORS.gradientEnd },
-    notifBadgeText: { color: 'white', fontSize: 10, fontFamily: FONTS.PRIMARY },
-    searchContainer: { flexDirection: 'row', alignItems: 'center', backgroundColor: 'white', borderRadius: 16, paddingHorizontal: 16, height: 52, shadowColor: '#000', shadowOffset: { width: 0, height: 4 }, shadowOpacity: 0.1, shadowRadius: 12, elevation: 8 },
-    searchInput: { flex: 1, marginLeft: 12, fontSize: 15, fontFamily: FONTS.PRIMARY, color: COLORS.textPrimary },
-    qrBtn: { padding: 6, marginLeft: 4 },
+const makeStyles = (C: HomeColors, F: HomeFonts) => StyleSheet.create({
+    header: { backgroundColor: C.card, paddingHorizontal: SPACING.xl, paddingTop: Platform.OS === 'ios' ? 60 : 42, paddingBottom: 18 },
+    topRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 12, marginBottom: 18 },
+    greeting: { flex: 1 },
+    name: { color: C.textPrimary, fontFamily: F.SEMI_BOLD_PRIMARY, fontSize: 21 },
+    subtitle: { color: C.textSecondary, fontFamily: F.PRIMARY, fontSize: 16, marginTop: 2 },
+    iconButton: { width: 44, height: 44, borderRadius: 14, borderWidth: 1, borderColor: C.border, alignItems: 'center', justifyContent: 'center', backgroundColor: C.card },
+    badge: { position: 'absolute', right: 9, top: 8, width: 8, height: 8, borderRadius: 4, backgroundColor: C.primary },
+    searchContainer: { flexDirection: 'row', alignItems: 'center', backgroundColor: C.background, borderRadius: 14, paddingLeft: 14, paddingRight: 5, height: 50 },
+    searchInput: { flex: 1, marginLeft: 10, fontSize: 14, fontFamily: F.PRIMARY, color: C.textPrimary },
+    qrButton: { width: 40, height: 40, borderRadius: 11, backgroundColor: C.card, alignItems: 'center', justifyContent: 'center' },
+    bottomRow: { flexDirection: 'row', alignItems: 'center', gap: 8, marginTop: 14 },
+    locationContainer: { flex: 1, minWidth: 0 },
+    location: { flex: 1, flexDirection: 'row', alignItems: 'center', gap: 5, minWidth: 0 },
+    locationText: { flexShrink: 1, color: C.textSecondary, fontSize: 12, fontFamily: F.PRIMARY },
+    smallButton: { width: 36, height: 36, borderRadius: 11, alignItems: 'center', justifyContent: 'center', backgroundColor: C.background },
 });

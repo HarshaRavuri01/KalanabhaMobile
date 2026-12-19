@@ -96,6 +96,10 @@
     "tamil": "தமிழ் (Tamil)"
   },
   "home": {
+    "pickAndDropServices": "పికప్ & డ్రాప్ సేవలు",
+    "moreServices": "మరిన్ని సేవలు",
+    "parcels": "పార్సెల్స్",
+    "parcelsHint": "పత్రాలు & వస్తువులు",
     "goodMorning": "శుభోదయం",
     "goodAfternoon": "శుభ మధ్యాహ్నం",
     "goodEvening": "శుభ సాయంత్రం",
@@ -710,7 +714,14 @@
     "yourTrips": "మీ ట్రిప్‌లు",
     "chatWithCustomer": "కస్టమర్‌తో చాట్ చేయండి",
     "noTripsYet": "ఇంకా ట్రిప్‌లు లేవు",
-    "acceptedShowHere": "అంగీకరించిన డెలివరీలు ఇక్కడ కనిపిస్తాయి."
+    "acceptedShowHere": "అంగీకరించిన డెలివరీలు ఇక్కడ కనిపిస్తాయి.",
+    "tripSheet": "ట్రిప్ షీట్",
+    "findReturnLoads": "తిరుగు ప్రయాణానికి సమీపంలోని లోడ్లు వెతకండి",
+    "noReturnLoads": "ప్రస్తుతం సరిపోయే లోడ్లు లేవు",
+    "returnLoadAccepted": "తిరుగు లోడ్ అంగీకరించబడింది",
+    "returnLoadUnavailable": "ఈ లోడ్ ఇప్పుడు అందుబాటులో లేదు",
+    "returnLoadDistance": "డ్రాప్ నుండి {{distance}} కి.మీ · {{weight}} కి.గ్రా",
+    "acceptReturnLoad": "అంగీకరించండి"
   },
   "earnings": {
     "title": "సంపాదన",
@@ -756,6 +767,7 @@
     "gallery": "గ్యాలరీ"
   },
   "fuelStations": {
+    "attachToTrip": "ప్రస్తుత ట్రిప్ {{id}} కు ఖర్చు జోడించండి",
     "unableToGetLocation": "మీ ప్రస్తుత స్థానాన్ని పొందడం సాధ్యం కాలేదు",
     "nearbyFuelStations": "సమీపంలోని ఫ్యూయల్ స్టేషన్‌లు",
     "findingFuelStations": "మీ సమీపంలో ఫ్యూయల్ స్టేషన్‌లను కనుగొంటోంది…",

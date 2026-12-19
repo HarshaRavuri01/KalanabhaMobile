@@ -1,5 +1,6 @@
 import { apiClient } from '@api/client';
 import type { ApiSuccessResponse, PaginatedResult } from '@api/types';
+import { trackEvent } from '@services/analytics';
 import type {
     AssignShipmentPayload,
     BackendShipment,
@@ -27,6 +28,7 @@ export const createShipment = async (
     const { data } = await apiClient.post<ApiSuccessResponse<BackendShipment>>('/shipments', payload, {
         headers: idempotencyKey ? { 'Idempotency-Key': idempotencyKey } : undefined,
     });
+    trackEvent('booking_created');
     return data.data;
 };
 
@@ -130,6 +132,7 @@ export const getShipmentHistory = async (id: string): Promise<ShipmentStatusHist
 
 export const acceptShipment = async (id: string): Promise<BackendShipment> => {
     const { data } = await apiClient.post<ApiSuccessResponse<BackendShipment>>(`/shipments/${id}/accept`);
+    trackEvent('driver_trip_accepted');
     return data.data;
 };
 
@@ -153,6 +156,7 @@ export const arriveAtShipment = async (id: string, latitude: number, longitude: 
 
 export const startDelivery = async (id: string, otp: string): Promise<BackendShipment> => {
     const { data } = await apiClient.post<ApiSuccessResponse<BackendShipment>>(`/shipments/${id}/start`, { otp });
+    trackEvent('driver_trip_started');
     return data.data;
 };
 
@@ -179,6 +183,7 @@ export const completeDelivery = async (
         packageCondition,
         deliveryNote,
     });
+    trackEvent('driver_trip_completed');
     return data.data;
 };
 
@@ -213,8 +218,9 @@ export const getCancellationPreview = async (id: string): Promise<CancellationPr
     return data.data;
 };
 
-export const cancelShipment = async (id: string, reason?: string): Promise<BackendShipment & { cancellationFee: number; refundAmount: number }> => {
-    const { data } = await apiClient.post<ApiSuccessResponse<BackendShipment & { cancellationFee: number; refundAmount: number }>>(`/shipments/${id}/cancel`, { reason });
+export const cancelShipment = async (id: string, reason?: string): Promise<BackendShipment & { cancellationFee: number; refundAmount: number; refundPending: boolean }> => {
+    const { data } = await apiClient.post<ApiSuccessResponse<BackendShipment & { cancellationFee: number; refundAmount: number; refundPending: boolean }>>(`/shipments/${id}/cancel`, { reason });
+    trackEvent('booking_cancelled');
     return data.data;
 };
 
@@ -359,4 +365,35 @@ export const getPodPdfBase64 = async (shipmentId: string): Promise<string> => {
         responseType: 'arraybuffer',
     });
     return arrayBufferToBase64(data);
+};
+
+export const getInvoicePdfBase64 = async (shipmentId: string): Promise<string> => {
+    const { data } = await apiClient.get<ArrayBuffer>(`/invoices/shipments/${shipmentId}/pdf`, { responseType: 'arraybuffer' });
+    return arrayBufferToBase64(data);
+};
+
+export const getLorryReceiptPdfBase64 = async (shipmentId: string): Promise<string> => {
+    const { data } = await apiClient.get<ArrayBuffer>(`/shipments/${shipmentId}/lorry-receipt`, { responseType: 'arraybuffer' });
+    return arrayBufferToBase64(data);
+};
+
+export const getTripSheetPdfBase64 = async (shipmentId: string): Promise<string> => {
+    const { data } = await apiClient.get<ArrayBuffer>(`/shipments/${shipmentId}/trip-sheet`, { responseType: 'arraybuffer' });
+    return arrayBufferToBase64(data);
+};
+
+export interface ReturnLoadSuggestion {
+    id: string;
+    trackingId: string;
+    from: string;
+    to: string;
+    weightKg: number;
+    price: number;
+    pickupDistanceKm: number;
+    remainingDistanceKm: number;
+}
+
+export const getDriverReturnLoads = async (shipmentId: string): Promise<ReturnLoadSuggestion[]> => {
+    const { data } = await apiClient.get<ApiSuccessResponse<ReturnLoadSuggestion[]>>(`/shipments/${shipmentId}/return-loads/driver`);
+    return data.data;
 };

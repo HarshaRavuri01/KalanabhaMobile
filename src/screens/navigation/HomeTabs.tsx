@@ -23,7 +23,6 @@ import NotificationScreen from '../HomeScreens/notification';
 import { useUnreadNotificationCount } from '@features/notifications/hooks';
 import { useMyShipments } from '@features/shipments/hooks';
 import { useTabBarStyle } from './useTabBarStyle';
-import FONTS from '@utils/fonts';
 
 
 
@@ -87,23 +86,14 @@ const TabButton = memo(
         const iconStyle = useAnimatedStyle(() => ({
             transform: [{ translateY: -progress.value * 3 }],
         }));
-        const labelStyle = useAnimatedStyle(() => ({
-            opacity: progress.value,
-            transform: [{ translateY: (1 - progress.value) * 4 }],
-        }));
-
         return (
-            <Pressable onPress={onPress} style={styles.tabButton} hitSlop={8}>
-                <View>
+            <Pressable onPress={onPress} style={styles.tabButton} hitSlop={8} accessibilityRole="tab" accessibilityLabel={label} accessibilityState={{ selected: focused }}>
+                <View style={[styles.iconCircle, focused && styles.iconCircleActive]}>
                     <Animated.View style={iconStyle}>
                         <Icon size={21} color={focused ? activeColor : inactiveColor} strokeWidth={focused ? 2.4 : 2} />
                     </Animated.View>
                     {dot && <View style={[styles.iconBadge, { backgroundColor: dotColor ?? activeColor }]} />}
                 </View>
-                <Animated.Text style={[styles.tabLabel, labelStyle, { color: activeColor }]} numberOfLines={1}>
-                    {label}
-                </Animated.Text>
-                {dot && focused && <View style={[styles.underDot, { backgroundColor: dotColor ?? activeColor }]} />}
             </Pressable>
         );
     },
@@ -113,7 +103,7 @@ const TabButton = memo(
 
 
 
-const CenterButton = memo(({ onPress, color }: { onPress: () => void; color: string }) => {
+const CenterButton = memo(({ onPress, color, label }: { onPress: () => void; color: string; label: string }) => {
     const press = useSharedValue(1);
     const style = useAnimatedStyle(() => ({ transform: [{ scale: press.value }] }));
 
@@ -124,6 +114,8 @@ const CenterButton = memo(({ onPress, color }: { onPress: () => void; color: str
             onPressOut={() => { press.value = withSpring(1, { damping: 14, stiffness: 240 }); }}
             style={styles.centerSlot}
             hitSlop={10}
+            accessibilityRole="button"
+            accessibilityLabel={label}
         >
             <Animated.View style={[styles.centerBtn, style, { backgroundColor: color, shadowColor: color }]}>
                 <Plus size={26} color="#fff" strokeWidth={2.5} />
@@ -140,7 +132,7 @@ const CenterButton = memo(({ onPress, color }: { onPress: () => void; color: str
 const CustomTabBar: React.FC<BottomTabBarProps> = ({ state, navigation }) => {
     const { colors } = useAppTheme();
     const { t } = useTranslation();
-    const barMetrics = useTabBarStyle(colors.SURFACE);
+    const barMetrics = useTabBarStyle(colors.BACKGROUND);
 
     const tabLabels: Record<string, string> = {
         HomeTab: t('tabs.home'),
@@ -173,7 +165,7 @@ const CustomTabBar: React.FC<BottomTabBarProps> = ({ state, navigation }) => {
                     };
 
                     if (route.name === 'AddOrder') {
-                        return <CenterButton key={route.key} onPress={onPress} color={colors.PRIMARY} />;
+                        return <CenterButton key={route.key} onPress={onPress} color={colors.PRIMARY} label={tabLabels[route.name]} />;
                     }
 
                     const dot = route.name === 'Notification' ? hasUnread : route.name === 'Orders' ? hasActiveShipment : false;
@@ -185,8 +177,8 @@ const CustomTabBar: React.FC<BottomTabBarProps> = ({ state, navigation }) => {
                             Icon={Icon}
                             label={tabLabels[route.name]}
                             onPress={onPress}
-                            activeColor={colors.PRIMARY}
-                            inactiveColor={colors.GRAY}
+                            activeColor="#171717"
+                            inactiveColor="#AAAAAA"
                             dot={dot}
                             dotColor={route.name === 'Notification' ? colors.DANGER : undefined}
                         />
@@ -223,49 +215,38 @@ export default HomeTabs;
 const styles = StyleSheet.create({
     barWrap: {
         borderTopWidth: 0,
-        elevation: 8,
-        shadowColor: '#000',
-        shadowOffset: { width: 0, height: -2 },
-        shadowOpacity: 0.06,
-        shadowRadius: 10,
+        paddingHorizontal: 20,
+        paddingTop: 6,
     },
     barRow: {
         flexDirection: 'row',
-        alignItems: 'flex-end',
+        alignItems: 'center',
         justifyContent: 'space-around',
-        paddingTop: 8,
-        height: 52,
+        height: 60,
+        paddingHorizontal: 4,
+        borderRadius: 32,
+        backgroundColor: '#19191B',
     },
     tabButton: {
         flex: 1,
         alignItems: 'center',
         justifyContent: 'center',
-        gap: 2,
-        height: 48,
+        height: 54,
     },
-    tabLabel: {
-        fontSize: 9.5,
-        fontFamily: FONTS.BOLD_PRIMARY,
-    },
+    iconCircle: { width: 44, height: 44, borderRadius: 22, alignItems: 'center', justifyContent: 'center' },
+    iconCircleActive: { backgroundColor: '#FFFFFF' },
     iconBadge: {
         position: 'absolute',
-        top: -2,
-        right: -6,
+        top: 3,
+        right: 3,
         width: 8,
         height: 8,
         borderRadius: 4,
     },
-    underDot: {
-        position: 'absolute',
-        bottom: -6,
-        width: 4,
-        height: 4,
-        borderRadius: 2,
-    },
     centerSlot: {
         flex: 1,
         alignItems: 'center',
-        justifyContent: 'flex-start',
+        justifyContent: 'center',
     },
     centerBtn: {
         width: 54,
@@ -273,7 +254,7 @@ const styles = StyleSheet.create({
         borderRadius: 27,
         alignItems: 'center',
         justifyContent: 'center',
-        marginTop: -26,
+        marginTop: 0,
         shadowOffset: { width: 0, height: 6 },
         shadowOpacity: 0.35,
         shadowRadius: 10,
