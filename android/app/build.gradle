@@ -87,8 +87,8 @@ android {
         applicationId "com.kalanabhaMobile"
         minSdkVersion rootProject.ext.minSdkVersion
         targetSdkVersion rootProject.ext.targetSdkVersion
-        versionCode 14
-        versionName "1.13"
+        versionCode 15
+        versionName "1.14"
     }
     // Only meant for assembleRelease (the sideload .apk) — Play Store
     // ignores this and always splits the .aab per-device on its own. Must
